@@ -44,8 +44,14 @@ function statsUI(p) {
         ? note('无用量记录')
         : note(r.model + '\n' + date(r.time)) +
             Object.keys(labels)
-              .map((k) => pair(labels[k], num(r[k])))
+              .map((k) =>
+                pair(
+                  labels[k],
+                  num(r[k]) + (r.partial?.includes(k) ? '+' : ''),
+                ),
+              )
               .join('') +
+            (r.rounds ? pair('模型调用', r.rounds.length) : '') +
             pair('首字耗时', r.first ? r.first + ' ms' : '—') +
             pair('总耗时', (r.ms / 1000).toFixed(1) + ' s') +
             pair(
@@ -55,15 +61,16 @@ function statsUI(p) {
                 : '—',
             ) +
             pair('预估费用', r.cost == null ? '—' : '¥' + r.cost.toFixed(5)) +
-            note(JSON.stringify(r.raw, null, 2)),
+            note(JSON.stringify(r.rounds || r.raw, null, 2)),
     )
   }
   let rows = usageRows(),
     sum = (k) => rows.reduce((a, r) => a + (r[k] || 0), 0),
-    full = (k) => rows.every((r) => r[k] != null),
+    full = (k) => rows.every((r) => r[k] != null && !r.partial?.includes(k)),
     known = rows.filter((x) => x.total != null)
   const total = sum('total'),
-    lit = (k) => (full(k) ? num(sum(k)) : '—'),
+    lit = (k) =>
+      rows.some((r) => r[k] != null) ? num(sum(k)) + (full(k) ? '' : '+') : '—',
     money = full('cost') ? '¥' + sum('cost').toFixed(4) : '—'
   if (p === 'stats') {
     let a = (100 * sum('hit')) / (total || 1),
@@ -102,7 +109,7 @@ function statsUI(p) {
       'px">' +
       (known.length || !rows.length ? num(total) : '—') +
       '<small>' +
-      (known.length !== rows.length ? '已知用量' : 'Tokens') +
+      (!full('total') ? '已知用量' : 'Tokens') +
       ' ›</small></div></button><div class="legend">' +
       ['hit', 'miss', 'out']
         .map(
@@ -130,7 +137,10 @@ function statsUI(p) {
               recordId = r.id
               go('usage')
             },
-            date(r.time) + ' · ' + num(r.total),
+            date(r.time) +
+              ' · ' +
+              num(r.total) +
+              (r.partial?.includes('total') ? '+' : ''),
           ),
         )
         .join('') || note('暂无请求'),
@@ -210,6 +220,6 @@ function statsUI(p) {
           : '—',
       ) +
       pair('缺少用量', rows.length - known.length) +
-      note('— 表示服务未完整提供数据或价格未配置'),
+      note('＋ 表示仅统计已知部分。— 表示未返回数据或未配置价格。'),
   )
 }

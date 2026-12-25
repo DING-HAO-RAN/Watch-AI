@@ -206,7 +206,7 @@ const Protocol = (() => {
             : { role: m.role, content: content(m, 'chat') },
         ),
       ]
-      if (stream && kind !== 'ollama' && kind !== 'work')
+      if (stream && kind !== 'ollama')
         body.stream_options = { include_usage: true }
       if (kind === 'deep') {
         if (think) {
@@ -281,15 +281,39 @@ const Protocol = (() => {
         .flatMap((i) => i.content || [])
         .map((x) => x.text || '')
         .join('')
-    let u = d.usage || d.usageMetadata || d.response?.usage || d.message?.usage
-    if (d.done && d.eval_count != null)
-      u = { input_tokens: d.prompt_eval_count, output_tokens: d.eval_count }
-    if (u) for (const k of Object.keys(u)) if (u[k] != null) state.raw[k] = u[k]
+    for (const u of [
+      data.usage,
+      data.data?.usage,
+      data.data?.response?.usage,
+      d.usageMetadata,
+      d.response?.usage,
+      d.message?.usage,
+      d.done && d.eval_count != null
+        ? { input_tokens: d.prompt_eval_count, output_tokens: d.eval_count }
+        : null,
+    ]) {
+      if (!u) continue
+      for (const [k, v] of Object.entries(u)) {
+        if (v == null) continue
+        if (k.endsWith('_details') && typeof v === 'object') {
+          state.raw[k] = {
+            ...state.raw[k],
+            ...Object.fromEntries(
+              Object.entries(v).filter(([, n]) => n != null),
+            ),
+          }
+        } else state.raw[k] = v
+      }
+    }
   }
   function usage(u, kind) {
+    const count = (v) =>
+      typeof v === 'string' && /^\d+$/.test(v) ? Number(v) : v
+    u = Object.fromEntries(Object.entries(u).map(([k, v]) => [k, count(v)]))
     let hit =
-      u.prompt_cache_hit_tokens ??
       u.prompt_tokens_details?.cached_tokens ??
+      u.prompt_cache_hit_tokens ??
+      u.cache_read_tokens ??
       u.input_tokens_details?.cached_tokens ??
       u.cache_read_input_tokens ??
       u.cachedContentTokenCount ??
@@ -302,6 +326,10 @@ const Protocol = (() => {
       u.output_tokens_details?.reasoning_tokens ??
       u.thoughtsTokenCount ??
       null
+    hit = count(hit)
+    reason = count(reason)
+    if (input == null && hit != null && u.prompt_cache_miss_tokens != null)
+      input = hit + u.prompt_cache_miss_tokens
     if (kind === 'claude' && input != null)
       input += (hit || 0) + (u.cache_creation_input_tokens || 0)
     if (kind === 'gemini' && out != null) out += reason || 0
