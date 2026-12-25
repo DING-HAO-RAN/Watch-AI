@@ -99,6 +99,7 @@ public class Main extends Activity {
     }
     protected void onDestroy(){
         alive=false;
+        if(editor!=null)editor.dismiss();
         if(tts!=null)tts.shutdown();
         releaseMic();
         for(HttpURLConnection c:calls.values())pool.execute(c::disconnect);
@@ -120,7 +121,16 @@ public class Main extends Activity {
         for(int i=0;i<s.length();i+=3500)tts.speak(s.substring(i,Math.min(s.length(),i+3500)),TextToSpeech.QUEUE_ADD,null,"reply"+i);
     }
     public void onPause(){js("if(typeof save==='function'){thread.pos=position;save()}");super.onPause();}
+    WatchEditor editor;
     class Bridge{
+        @JavascriptInterface public void edit(int token,String text,String type){
+            runOnUiThread(()->{
+                if(!alive||(editor!=null&&editor.isShowing()))return;
+                editor=new WatchEditor(Main.this,token,text,type);
+                editor.setOnDismissListener(d->{if(editor==d)editor=null;});
+                editor.show();
+            });
+        }
         @JavascriptInterface public String qr(String link)throws Exception{
             com.google.zxing.common.BitMatrix grid=new com.google.zxing.qrcode.QRCodeWriter().encode(link,com.google.zxing.BarcodeFormat.QR_CODE,250,250);
             Bitmap image=Bitmap.createBitmap(250,250,Bitmap.Config.RGB_565);
@@ -254,6 +264,6 @@ public class Main extends Activity {
             if(buf.toString().trim().length()>0)signal(id,buf.toString());
             signal(id,"");
         }catch(Exception e){signal("!"+id,e.getMessage()==null?"连接失败":e.getMessage());}
-        finally{calls.remove(id);if(c!=null)c.disconnect();}
+        finally{if(c!=null){calls.remove(id,c);c.disconnect();}}
     }
 }

@@ -70,14 +70,16 @@ function messageHTML(m, i) {
       : '') +
     (pending
       ? '<div class="plain">' +
-        esc(
-          m.content ||
-            (m.search && m.search !== 'off' ? '正在联网查询…' : '正在思考…'),
-        ) +
+        esc(m.content || m.progress || '正在思考…') +
         '</div>'
       : markdown(m.content)) +
     (m.error || (m.pending && !pending)
       ? '<div class="danger">' + esc(m.error || '生成已中断') + '</div>'
+      : '') +
+    (m.queries?.length
+      ? '<div class="plain"><small>' +
+        m.queries.map((q, i) => '⌕ ' + (i + 1) + ' · ' + esc(q)).join('<br>') +
+        '</small></div>'
       : '') +
     Search.citations(m) +
     '<div class="status">' +
@@ -168,7 +170,8 @@ function refreshMessage(t, done = false) {
       node = el.lastElementChild,
       open = node.querySelector('details[open]')
     node.outerHTML = messageHTML(t.messages[i], i)
-    if (open) el.lastElementChild.querySelector('details').open = true
+    if (open && el.lastElementChild.querySelector('details'))
+      el.lastElementChild.querySelector('details').open = true
   }
   if (stick) scrollEnd()
 }
@@ -249,7 +252,13 @@ face.onpointerup = (e) => {
 }
 document.onkeydown = (e) => {
   if (e.key === 'Escape') back()
-  if (page === 'input' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+  if (
+    typeof Watch.edit !== 'function' &&
+    page === 'input' &&
+    e.key === 'Enter' &&
+    !e.shiftKey &&
+    !e.isComposing
+  ) {
     e.preventDefault()
     trigger(send)
   }

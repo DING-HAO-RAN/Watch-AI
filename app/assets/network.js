@@ -289,6 +289,7 @@ async function send() {
     m = { role: 'assistant', content: '', think: '', model, id, pending: true }
   t.messages.push(m)
   const job = (running = { id, t }),
+    rounds = [],
     state = { text: '', think: '', raw: {} }
   let start = Date.now(),
     first = 0,
@@ -326,6 +327,12 @@ async function send() {
     let references = ''
     const requestHistory = historyFor(t)
     const run = async () => {
+      if (m.search === 'auto' && p.kind === 'work') {
+        const req = Protocol.build(p, model, sys, requestHistory, level, t.id)
+        return Search.autoWork(req, p, m, job, state, onData, rounds, () =>
+          refreshMessage(t),
+        )
+      }
       if (m.search !== 'off' && engine?.prepare && !references)
         references = await engine.prepare(p, m.search, question, m, id)
       if (job.stopped) throw Error('已停止')
@@ -351,7 +358,13 @@ async function send() {
         ['codex', 'work'].includes(p.kind)
       )
         throw Error('授权已失效，请在服务商中独立登录')
-      if (!p.refresh || !/^HTTP 401/.test(e.message) || state.text) throw e
+      if (
+        !p.refresh ||
+        !/^HTTP 401/.test(e.message) ||
+        state.text ||
+        rounds.length
+      )
+        throw e
       await renew(p)
       if (!job.stopped) await run()
     }
@@ -374,7 +387,20 @@ async function send() {
     m.failed = !m.content
   } finally {
     m.pending = false
-    let u = Protocol.usage(state.raw, p.kind)
+    delete m.progress
+    if (p.kind === 'codex' && m.sources)
+      m.sources.sort((a, b) => Number(b.cited) - Number(a.cited))
+    const u = Protocol.usage(state.raw, p.kind)
+    const partial = []
+    if (rounds.length) {
+      if (Object.keys(state.raw).length || !m.error) rounds.push(state.raw)
+      const parts = rounds.map((raw) => Protocol.usage(raw, p.kind))
+      for (const k of Object.keys(u)) {
+        const known = parts.map((x) => x[k]).filter((x) => x != null)
+        u[k] = known.length ? known.reduce((a, b) => a + b, 0) : null
+        if (known.length && known.length < parts.length) partial.push(k)
+      }
+    }
     let record = {
       ...u,
       id,
@@ -384,9 +410,11 @@ async function send() {
       session: t.id,
       first,
       ms: Date.now() - start,
-      raw: state.raw,
+      ...(rounds.length ? { rounds, partial } : { raw: state.raw }),
       ok: !m.error,
-      cost: cost(u, p),
+      cost: partial.some((k) => ['hit', 'miss', 'input', 'out'].includes(k))
+        ? null
+        : cost(u, p),
     }
     write('use.' + id, record)
     running = null

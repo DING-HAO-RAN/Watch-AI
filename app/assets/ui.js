@@ -232,6 +232,24 @@ function toggle(k) {
   save()
   back()
 }
+let editToken = 0,
+  editingNode
+function openEditor(el) {
+  editingNode = el
+  Watch.edit(
+    ++editToken,
+    el.value,
+    el.id === 'key' || el.type === 'password' ? 'key' : el.type,
+  )
+}
+function finishEdit(token, value) {
+  if (token !== editToken || !editingNode?.isConnected) return
+  const el = editingNode
+  editingNode = null
+  el.value = value
+  el.dispatchEvent(new Event('input', { bubbles: true }))
+  el.scrollTop = el.scrollHeight
+}
 function render() {
   $('#toast').textContent = ''
   actions = []
@@ -261,7 +279,7 @@ function render() {
             icon('search') +
               (Search.current(provider(), thread) === 'off'
                 ? '联网'
-                : Search.labels[thread.search]),
+                : Search.labels[Search.current(provider(), thread)]),
             () => go('search'),
             'net',
           )
@@ -365,7 +383,7 @@ function render() {
       btn(
         Search.current(provider(), thread) === 'off'
           ? '＋ 工具'
-          : '＋ ' + Search.labels[thread.search],
+          : '＋ ' + Search.labels[Search.current(provider(), thread)],
         () => go('tools'),
         'pill',
       ) +
@@ -635,10 +653,19 @@ function render() {
     }
     decorate()
   }
+  if (typeof Watch.edit === 'function')
+    for (const el of face.querySelectorAll('input,textarea')) {
+      el.readOnly = true
+      el.onclick = () => openEditor(el)
+    }
   if (p === 'input' || p === 'field') {
     let el = $('#question')
-    el.focus()
-    el.setSelectionRange(el.value.length, el.value.length)
+    el.value = p === 'input' ? thread.draft : editField.value
+    if (!el.readOnly) {
+      el.focus()
+      el.setSelectionRange(el.value.length, el.value.length)
+    } else if (p === 'input' && !el.value && !thread.files.length)
+      openEditor(el)
     if (p === 'input')
       el.oninput = () => {
         thread.draft = el.value

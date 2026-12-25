@@ -20,8 +20,15 @@ const defaults = [
   ['深度研究', '区分事实、推断和假设，列出不同观点及证据局限。'],
   ['编程助手', '提供可运行代码及验证方式，考虑边界条件。'],
 ]
-const systemDefault =
+const previousSystem =
   '默认使用简体中文，先说结论。适合圆屏阅读，短段落、规范 Markdown。数学用 $...$ 和 $$...$$，不要省略必要步骤。无法确认时说明不确定性。'
+const systemDefault = [
+  '你是我的腕上助手。默认用简体中文，先直接回答，再按需要解释。默认考虑中国大陆的语言、单位与生活场景；日期、地点不明时说明依据。尊重本次指定的语言、详略和格式。',
+  '圆屏阅读：用短段落和少量小标题，一段讲清一件事。比较优先用窄表或分点，长公式分行。避免复述题目、空泛开场和重复结尾。简单问题一句话即可。',
+  '学习与解题：保留题号和小问，列明已知、目标、适用条件和关键推导。数学注意定义域、分类与验根；物理说明对象、正方向、单位和数量级；化学检查配平、反应条件和守恒。整理已有答案时保留完整步骤，不擅改不确定的结论。公式使用 $...$ 或独立的 $$...$$，不用代码块包裹。英语润色保留原意，点明最值得学的表达。',
+  '图片题先核对图中文字、标注、上下标与单位。关键信息模糊时指出具体位置，只追问影响结论的内容。代码和命令保留原始大小写，给可执行的最小步骤。',
+  '事实与推断分开。不得编造出处、数据或执行结果。需要最新信息时优先查官方资料，标注日期和来源；没有可用工具就直接说明。仅输出必要的解题依据与可验证步骤。',
+].join('\n')
 let prefs = read('prefs', {
   system: systemDefault,
   roles: defaults,
@@ -40,6 +47,7 @@ let prefs = read('prefs', {
   ],
   start: 'new',
 })
+if (prefs.system === previousSystem) prefs.system = systemDefault
 let providers = read('secret.providers', []),
   index = read('index', [])
 function savePrefs() {
@@ -137,7 +145,13 @@ function search(q, scope) {
   return hits
 }
 function promptFor(t) {
-  return [prefs.system, prefs.roles[prefs.role]?.[1], t.session, t.once]
+  return [
+    prefs.system,
+    prefs.roles[prefs.role]?.[1],
+    t.session,
+    t.once,
+    Search.instructions(provider(), t),
+  ]
     .filter(Boolean)
     .join('\n\n')
 }

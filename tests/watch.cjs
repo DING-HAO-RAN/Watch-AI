@@ -33,6 +33,38 @@ assert.equal(
   30,
 )
 assert.equal(P.usage({}, 'chat').hit, null)
+const state = { text: '', think: '', raw: {} }
+P.parse(
+  {
+    response: {
+      usage: { input_tokens: 50, input_tokens_details: { cached_tokens: 20 } },
+    },
+  },
+  state,
+  'codex',
+)
+P.parse(
+  {
+    response: {
+      usage: {
+        input_tokens: 50,
+        input_tokens_details: {},
+        output_tokens: 7,
+        output_tokens_details: { reasoning_tokens: 3 },
+      },
+    },
+  },
+  state,
+  'codex',
+)
+assert.deepEqual(P.usage(state.raw, 'codex'), {
+  input: 50,
+  hit: 20,
+  miss: 30,
+  out: 7,
+  reason: 3,
+  total: 57,
+})
 for (const kind of Object.keys(P.presets)) {
   const req = P.build(
     { kind, base: 'https://example.org', key: 'test' },
@@ -261,12 +293,127 @@ for (const kind of Object.keys(P.presets)) {
       await p.evaluate(() => log.at(-1).body.includes('Report')),
       true,
     )
+    const result = await p.evaluate(async () => {
+      createChat()
+      let queries = [],
+        round = 0
+      Watch.request = (id, json) => {
+        const req = JSON.parse(json),
+          b = JSON.parse(req.body)
+        const emit = (d) => receive(id, JSON.stringify(d))
+        if (req.url.endsWith('/search')) {
+          queries.push([b.query, b.max_results])
+          emit({
+            results: [
+              { url: 'https://example.org/' + b.query, snippet: 'ref' },
+            ],
+          })
+        } else {
+          if (
+            !b.stream_options.include_usage ||
+            b.tools[0].function.name !== 'web_search'
+          )
+            throw Error('missing tool')
+          if (round && b.messages.at(-1).role !== 'tool')
+            throw Error('missing result')
+          if (round < 2) {
+            emit({
+              choices: [
+                {
+                  delta: {
+                    tool_calls: [
+                      {
+                        index: 0,
+                        id: 'id' + round,
+                        function: {
+                          name: 'web_search',
+                          arguments: '{"query":"',
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            })
+            emit({
+              choices: [
+                {
+                  delta: {
+                    tool_calls: [
+                      {
+                        index: 0,
+                        function: { arguments: round + '","max_results":2}' },
+                      },
+                    ],
+                  },
+                },
+              ],
+            })
+          } else emit({ choices: [{ delta: { content: 'done' } }] })
+          emit({
+            data: {
+              usage: {
+                prompt_tokens: '20',
+                completion_tokens: 4,
+                ...(round === 1
+                  ? {}
+                  : { prompt_tokens_details: { cached_tokens: 5 } }),
+              },
+            },
+          })
+          round++
+        }
+        receive(id, '')
+      }
+      thread.draft = 'auto'
+      await send()
+      const m = thread.messages.at(-1),
+        u = read('use.' + m.id)
+      return [
+        queries,
+        m.content,
+        u.total,
+        u.hit,
+        u.out,
+        u.partial,
+        m.sources.length,
+      ]
+    })
+    assert.deepEqual(result, [
+      [
+        ['0', 2],
+        ['1', 2],
+      ],
+      'done',
+      72,
+      10,
+      12,
+      ['hit', 'miss'],
+      2,
+    ])
     await p.evaluate(async () => {
       provider().expires = 1
       thread.draft = 'Expired'
       await send()
     })
     assert.match(await p.innerText('.danger'), /独立登录/)
+    assert.deepEqual(
+      await p.evaluate(() => {
+        let token
+        Watch.edit = (id) => {
+          token = id
+        }
+        createChat()
+        tab('input')
+        const el = document.querySelector('#question')
+        finishEdit(token, '你好')
+        const before = el.value
+        el.click()
+        finishEdit(token, '')
+        return [before, el.value, thread.draft, read('draft').draft]
+      }),
+      ['你好', '', '', ''],
+    )
     assert.deepEqual(errors, [])
     console.log('PASS')
   } finally {
