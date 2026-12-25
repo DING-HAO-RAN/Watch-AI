@@ -1,0 +1,798 @@
+const $ = (s) => document.querySelector(s),
+  face = $('#face'),
+  esc = (s) =>
+    String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;')
+const names = {
+  search: '联网搜索',
+  outline: '章节目录',
+  new: '新对话',
+  home: 'Watch AI',
+  chat: '对话',
+  input: '输入问题',
+  effort: '思考强度',
+  models: '切换模型',
+  settings: '偏好设置',
+  providers: '服务商',
+  add: '添加服务商',
+  config: '服务配置',
+  assist: '提示词',
+  edit: '编辑助手',
+  history: '历史记录',
+  archive: '已归档',
+  bin: '回收站',
+  stars: '收藏',
+  stats: '用量统计',
+  detail: '用量明细',
+  more: '对话操作',
+  tools: '快捷工具',
+  message: '消息操作',
+  usage: '请求详情',
+  voice: '正在录音',
+  login: '授权登录',
+  data: '数据管理',
+  field: '编辑',
+  confirm: '确认操作',
+  zoom: '查看内容',
+  prompts: '提示词预览',
+  read: '阅读',
+  requests: '请求记录',
+  price: '消费分析',
+  phrases: '快捷短语',
+}
+let page = 'new',
+  stack = [],
+  actions = [],
+  timer,
+  query = '',
+  follow = true,
+  position = 0,
+  selectedMsg = 0,
+  recordId = '',
+  expanded = '',
+  zoom = 1,
+  editField,
+  ask,
+  editRole,
+  editing,
+  period = 0,
+  span = 1,
+  filter = '',
+  modalScroll = 0,
+  historyPage = 0
+function notice(s) {
+  $('#toast').textContent = s
+  clearTimeout(timer)
+  timer = setTimeout(() => ($('#toast').textContent = ''), 1900)
+}
+function fail(e) {
+  notice(e.message || String(e))
+}
+function act(fn) {
+  return actions.push(fn) - 1
+}
+const btn = (s, fn, cl = '', title = '') =>
+  '<button class="' +
+  cl +
+  '" data-action="' +
+  act(fn) +
+  '" aria-label="' +
+  esc(title || s.replace(/<[^>]*>/g, '')) +
+  '">' +
+  s +
+  '</button>'
+const ib = (k, fn, t, c) => btn(icon(k), fn, c, t)
+const row = (k, t, fn, d = '', on = false) =>
+  btn(
+    (k ? icon(k) : '') +
+      '<span>' +
+      esc(t) +
+      (d ? '<small>' + esc(d) + '</small>' : '') +
+      '</span>' +
+      (on ? icon('check') : ''),
+    fn,
+    'row ' + (on ? 'active' : ''),
+  )
+const route = (p, t = names[p], k = p, d = '') => row(k, t, () => go(p), d)
+const list = (s, c = '') => '<div class="list ' + c + '">' + s + '</div>'
+const bottom = (t, fn) => '<div class="bottom">' + btn(esc(t), fn) + '</div>'
+const note = (s) => '<div class="note">' + esc(s) + '</div>'
+const field = (id, title, v = '', type = 'text') =>
+  '<label>' +
+  esc(title) +
+  (type === 'area'
+    ? '<textarea id="' + id + '">' + esc(v) + '</textarea>'
+    : '<input id="' + id + '" type="' + type + '" value="' + esc(v) + '">') +
+  '</label>'
+const val = (id) => $('#' + id).value.trim()
+const date = (t) =>
+  new Date(t).toLocaleString('zh-CN', {
+    month: 'numeric',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  })
+const num = (n) => (n == null ? '—' : n.toLocaleString('en-US'))
+function scrollList(d) {
+  let el = $('.list') || $('.big')
+  if (el) el.scrollTop += d
+}
+function scrollEnd() {
+  let el = $('.chat')
+  if (el) el.scrollTop = el.scrollHeight
+}
+function go(p) {
+  if (page === 'voice' && recording && p !== 'voice') {
+    Watch.record(false)
+    return
+  }
+  if (p === 'stats') filter = ''
+  if (['archive', 'history', 'bin', 'stars'].includes(p)) {
+    historyPage = 0
+    query = ''
+  }
+  if (page === 'chat' || page === 'read') {
+    position = $('.chat').scrollTop
+    thread.pos = position
+    save()
+  }
+  if (page !== p) stack.push(page)
+  page = p
+  render()
+}
+function tab(p) {
+  stack = []
+  page = p
+  render()
+}
+function back() {
+  if (page === 'login') authTask = ''
+  if (page === 'read') position = $('.chat').scrollTop
+  if (page === 'voice' && recording) {
+    Watch.record(false)
+    return
+  }
+  if (stack.length) {
+    page = stack.pop()
+    render()
+  } else if (page === 'new') Watch.close()
+  else if (page === 'chat') tab('home')
+  else tab(thread.messages.length ? 'chat' : 'new')
+}
+function createChat(temp = false) {
+  if (running) return notice('请先停止当前回答')
+  save()
+  thread = temp ? fresh() : read('draft', fresh())
+  thread.temp = temp
+  position = 0
+  save()
+  tab('new')
+  cleanupFiles()
+}
+function edit(title, value, fn) {
+  editField = { title, value, fn }
+  go('field')
+}
+function confirmAction(title, fn) {
+  ask = { title, fn }
+  go('confirm')
+}
+function pick(mode, type = '*/*') {
+  importMode = mode
+  Watch.pick(type)
+}
+function chooseThread(x) {
+  if (running && running.t.id !== x.id) return notice('请等待回答结束')
+  save()
+  thread = running?.t.id === x.id ? running.t : read('chat.' + x.id)
+  position = thread.pos || 0
+  go('chat')
+  if (x.pos >= 0) {
+    let el = $('[data-msg="' + x.pos + '"]')
+    if (el) $('.chat').scrollTop = el.offsetTop - $('.chat').offsetTop - 12
+  }
+}
+function jumpTo(i, j) {
+  tab('read')
+  let el = $('[data-msg="' + i + '"]')
+  if (j != null) el = el.querySelectorAll('h1,h2,h3,h4,h5,h6')[j] || el
+  $('.chat').scrollTop = el.offsetTop - $('.chat').offsetTop - 12
+}
+function openMessage(i) {
+  selectedMsg = i
+  go('message')
+}
+function fork(i, retry = false) {
+  if (running) return notice('请等待回答结束')
+  const m = thread.messages[i]
+  if (!m && i !== thread.messages.length) return
+  const t = fresh()
+  t.messages = JSON.parse(JSON.stringify(thread.messages.slice(0, i)))
+  t.temp = thread.temp
+  t.title = thread.title + ' · 分支'
+  t.session = thread.session
+  if (m?.role === 'user') {
+    t.draft = m.content
+    t.files = m.files || []
+  }
+  thread = t
+  position = 0
+  save()
+  tab(t.messages.length ? 'chat' : 'new')
+  if (retry) send()
+  else go('input')
+}
+function toggle(k) {
+  thread[k] = !thread[k]
+  save()
+  back()
+}
+function render() {
+  $('#toast').textContent = ''
+  actions = []
+  let p = page,
+    chat = p === 'chat' || p === 'new',
+    s = '',
+    level = Protocol.levels[effort()]
+  const effortBtn = () =>
+    btn(
+      '思考 · ' + level + icon('down'),
+      () => go('effort'),
+      'chip effortLink blue',
+    )
+  let clock = new Date().toTimeString().slice(0, 5)
+  s =
+    '<div class="clock ' +
+    (p === 'chat' ? 'live' : '') +
+    '">' +
+    (p === 'chat'
+      ? btn(
+          '思考 · ' + level + icon('down'),
+          () => go('effort'),
+          'blue effortLink',
+        )
+      : p === 'new' && Search.modes(provider()).length
+        ? btn(
+            icon('search') +
+              (Search.current(provider(), thread) === 'off'
+                ? '联网'
+                : Search.labels[thread.search]),
+            () => go('search'),
+            'net',
+          )
+        : clock) +
+    '</div>'
+  let title = p === 'field' ? editField.title : names[p]
+  if (p !== 'read')
+    s +=
+      '<div class="bar">' +
+      (chat
+        ? ib('menu', () => go('home'), '首页') +
+          btn(
+            '<span>' + esc(selected()) + '</span>' + icon('down'),
+            () => go('models'),
+            'model',
+          ) +
+          ib(
+            p === 'new' ? 'history' : 'more',
+            () => go(p === 'new' ? 'history' : 'more'),
+            '操作',
+          )
+        : ib('back', back, '返回') +
+          '<span class="clip">' +
+          esc(title) +
+          '</span>' +
+          ib('new', () => createChat(), '新对话')) +
+      '</div>'
+  if (p === 'new')
+    s +=
+      wave() +
+      '<div class="greet">' +
+      (thread.temp ? '临时对话' : '想聊点什么？') +
+      '</div>' +
+      btn(
+        icon('assist') + esc(prefs.roles[prefs.role][0].slice(0, 4)),
+        () => go('assist'),
+        'chip blue',
+      ) +
+      effortBtn()
+  if (p === 'home')
+    s += list(
+      row('new', '新对话', () => createChat()) +
+        (thread.messages.length
+          ? route('chat', '继续对话', 'chat', thread.title)
+          : '') +
+        route('history') +
+        route('models') +
+        route('assist') +
+        route('stats') +
+        route('settings') +
+        row('chat', '临时对话', () => createChat(true), '离开后不保存正文') +
+        row('back', '退出应用', () => Watch.close()),
+    )
+  if (p === 'chat' || p === 'read') {
+    s += list(
+      thread.messages.map(messageHTML).join(''),
+      'chat ' +
+        (p === 'read' ? 'read ' : '') +
+        ['compact', '', 'large'][prefs.size],
+    )
+    if (p === 'read') s += bottom('退出阅读', back)
+  }
+  if (chat)
+    s +=
+      '<div class="dock">' +
+      ib('new', () => go('tools'), '快捷工具') +
+      btn(
+        '<span class="clip">' + esc(thread.draft || '输入问题…') + '</span>',
+        () => go('input'),
+        'type',
+      ) +
+      (running
+        ? btn('■', stop, 'primary', '停止生成')
+        : ib('mic', () => Watch.record(true), '录音', 'primary')) +
+      '</div>'
+  if (p === 'effort')
+    s +=
+      '<div class="effortModel clip">' +
+      esc(selected()) +
+      '</div><div class="levels">' +
+      available()
+        .map((e) =>
+          btn(
+            (e === effort() ? icon('check') : '') + Protocol.levels[e],
+            () => {
+              prefs.efforts[effortId()] = e
+              savePrefs()
+              back()
+            },
+            e === effort() ? 'primary' : '',
+          ),
+        )
+        .join('') +
+      '</div>' +
+      bottom('按模型记住选择', back)
+  if (p === 'input')
+    s +=
+      '<textarea id="question" placeholder="输入问题…">' +
+      esc(thread.draft) +
+      '</textarea>' +
+      btn(
+        Search.current(provider(), thread) === 'off'
+          ? '＋ 工具'
+          : '＋ ' + Search.labels[thread.search],
+        () => go('tools'),
+        'pill',
+      ) +
+      btn(provider() ? '发送' : '配置模型', send, 'pill primary') +
+      bottom(
+        thread.files.length ? '移除附件 · ' + thread.files.length : '快捷短语',
+        () => {
+          if (thread.files.length) {
+            thread.files = []
+            save()
+            render()
+          } else go('phrases')
+        },
+      )
+  if (p === 'voice')
+    s +=
+      wave() +
+      note('说完后点下方按钮转写') +
+      bottom('结束录音', () => Watch.record(false))
+  if (p === 'search') s += Search.panel()
+  if (p === 'tools')
+    s += list(
+      route(
+        'search',
+        '联网搜索',
+        'search',
+        Search.labels[Search.current(provider(), thread)],
+      ) +
+        row('new', '添加图片', () => pick('image', 'image/*')) +
+        row('new', '文本或 PDF', () => pick('text')) +
+        route('assist') +
+        route('phrases', '快捷短语', 'chat') +
+        row(
+          'assist',
+          '本次要求',
+          () =>
+            edit('本次要求', thread.once || '', (v) => {
+              thread.once = v
+              save()
+            }),
+          thread.once,
+        ) +
+        route('prompts', '预览提示词', 'search') +
+        route('models'),
+    )
+  if (p === 'phrases')
+    s +=
+      list(
+        prefs.phrases
+          .map((v) =>
+            row('chat', v, () => {
+              thread.draft += v
+              save()
+              back()
+              if (page !== 'input') go('input')
+            }),
+          )
+          .join(''),
+      ) +
+      bottom('管理短语', () =>
+        edit('每行一条', prefs.phrases.join('\n'), (v) => {
+          prefs.phrases = v.split('\n').filter(Boolean)
+          savePrefs()
+        }),
+      )
+  if (p === 'prompts') s += list(note(promptFor(thread) || '未设置提示词'))
+  if (p === 'assist')
+    s += list(
+      prefs.roles
+        .map(([n, v], i) =>
+          row(
+            'assist',
+            n,
+            () => {
+              editRole = i
+              go('edit')
+            },
+            v,
+            i === prefs.role,
+          ),
+        )
+        .join('') +
+        row('new', '添加助手', () => {
+          editRole = prefs.roles.length
+          go('edit')
+        }) +
+        row('settings', '系统提示词', () =>
+          edit('系统提示词', prefs.system, (v) => {
+            prefs.system = v
+            savePrefs()
+          }),
+        ),
+    )
+  if (p === 'edit') {
+    let [name, text] = prefs.roles[editRole] || ['', '']
+    s +=
+      list(
+        field('roleName', '助手名称', name) +
+          field('roleText', '提示词', text, 'area') +
+          (editRole > 0 && name
+            ? row('more', '删除助手', () => {
+                prefs.roles.splice(editRole, 1)
+                prefs.role = 0
+                savePrefs()
+                back()
+              })
+            : ''),
+      ) +
+      bottom('保存并使用', () => {
+        if (!val('roleName')) return notice('请输入名称')
+        prefs.roles[editRole] = [val('roleName'), val('roleText')]
+        prefs.role = editRole
+        savePrefs()
+        back()
+        back()
+      })
+  }
+  if (p === 'field')
+    s +=
+      '<textarea id="question">' +
+      esc(editField.value) +
+      '</textarea>' +
+      bottom('保存', () => {
+        editField.fn(val('question'))
+        back()
+      })
+  if (p === 'confirm')
+    s += list(
+      note(ask.title) +
+        row('back', '取消', back) +
+        row('check', '确定', () => {
+          back()
+          ask.fn()
+        }),
+    )
+  if (['history', 'bin', 'archive', 'stars'].includes(p)) {
+    s +=
+      '<input id="search" class="field" placeholder="搜索标题、正文或分类" value="' +
+      esc(query) +
+      '">' +
+      list(historyRows(), 'short') +
+      bottom(p === 'history' ? '归档 · 收藏 · 回收站' : '全部对话', () => {
+        query = ''
+        historyPage = 0
+        go(p === 'history' ? 'data' : 'history')
+      })
+  }
+  if (p === 'data')
+    s += list(
+      route('archive', '已归档', 'archive') +
+        route('stars', '收藏消息', 'assist') +
+        route('bin', '回收站', 'history') +
+        row('down', '导出聊天备份', backup, '不含服务商与密钥') +
+        row('new', '合并备份', () => pick('backup'), '恢复聊天、用量和提示词'),
+    )
+  if (p === 'more')
+    s += list(
+      route('read', '沉浸阅读', 'chat') +
+        row('menu', '章节目录', () => go('outline')) +
+        row('assist', '会话提示词', () =>
+          edit('会话提示词', thread.session, (v) => {
+            thread.session = v
+            save()
+          }),
+        ) +
+        row('chat', '重命名', () =>
+          edit('标题', thread.title, (v) => {
+            thread.title = v || '未命名'
+            save()
+          }),
+        ) +
+        row(
+          'history',
+          '分类与标签',
+          () =>
+            edit('分类与标签', thread.folder || '', (v) => {
+              thread.folder = v
+              save()
+            }),
+          thread.folder,
+        ) +
+        row('check', thread.pin ? '取消置顶' : '置顶', () => toggle('pin')) +
+        row('archive', thread.archived ? '取消归档' : '归档', () =>
+          toggle('archived'),
+        ) +
+        row('down', '导出 Markdown', () =>
+          Watch.save(
+            'WatchAI.md',
+            thread.messages
+              .map(
+                (m) =>
+                  '## ' +
+                  (m.role === 'user' ? '我' : m.model || 'AI') +
+                  '\n\n' +
+                  m.content,
+              )
+              .join('\n\n'),
+          ),
+        ) +
+        row('down', '导出 JSON', () =>
+          Watch.save('chat.json', JSON.stringify(thread)),
+        ) +
+        row('history', thread.deleted ? '恢复对话' : '移入回收站', () =>
+          toggle('deleted'),
+        ) +
+        (thread.deleted
+          ? row('more', '永久删除', () =>
+              confirmAction('永久删除本对话？', () => {
+                if (running) return notice('请先停止生成')
+                removeThread(thread)
+                thread = fresh()
+                tab('history')
+                cleanupFiles()
+              }),
+            )
+          : ''),
+    )
+  if (p === 'outline') {
+    let links = []
+    thread.messages.forEach((m, i) => {
+      if (m.role === 'user') links.push(row('chat', m.content, () => jumpTo(i)))
+      else
+        [...m.content.matchAll(/^#{1,6} (.+)$/gm)].forEach((a, j) =>
+          links.push(row('down', a[1], () => jumpTo(i, j))),
+        )
+    })
+    s += list(links.join(''))
+  }
+  if (p === 'message') s += messageMenu()
+  if (p === 'zoom')
+    s +=
+      '<div class="big"><div style="zoom:' +
+      zoom +
+      '">' +
+      expanded +
+      '</div></div>' +
+      '<div class="bottom">' +
+      btn(
+        '缩放',
+        () => {
+          zoom = zoom >= 3 ? 1 : zoom + 0.5
+          render()
+        },
+        'pill',
+      ) +
+      btn(
+        '复制',
+        () => {
+          Watch.copy($('.big').innerText)
+          notice('已复制')
+        },
+        'pill',
+      ) +
+      '</div>'
+  if (p === 'settings') s += settingsUI()
+  if (['models', 'providers', 'add', 'config', 'login'].includes(p))
+    s += providerUI(p)
+  if (['stats', 'detail', 'usage', 'requests', 'price'].includes(p))
+    s += statsUI(p)
+  face.innerHTML = s
+  if (p === 'chat' || p === 'read') {
+    let el = $('.chat')
+    el.scrollTop = position
+    el.onscroll = () => {
+      position = el.scrollTop
+      follow = el.scrollHeight - el.scrollTop - el.clientHeight < 35
+    }
+    decorate()
+  }
+  if (p === 'input' || p === 'field') {
+    let el = $('#question')
+    el.focus()
+    el.setSelectionRange(el.value.length, el.value.length)
+    if (p === 'input')
+      el.oninput = () => {
+        thread.draft = el.value
+        save()
+      }
+  }
+  if ($('#search'))
+    $('#search').oninput = (e) => {
+      query = e.target.value
+      historyPage = 0
+      $('.list').innerHTML = historyRows()
+    }
+}
+function historyRows() {
+  let all = search(query, page)
+  return (
+    (historyPage
+      ? row('back', '上一页', () => {
+          historyPage--
+          render()
+        })
+      : '') +
+    (all
+      .slice(historyPage * 25, historyPage * 25 + 25)
+      .map((x) =>
+        row(
+          x.pin ? 'check' : 'chat',
+          x.title,
+          () => chooseThread(x),
+          [x.folder, date(x.time)].filter(Boolean).join(' · '),
+        ),
+      )
+      .join('') || note('没有匹配的对话')) +
+    (all.length > (historyPage + 1) * 25
+      ? row('down', '下一页', () => {
+          historyPage++
+          render()
+        })
+      : '')
+  )
+}
+function messageMenu() {
+  let m = thread.messages[selectedMsg],
+    i = selectedMsg
+  return list(
+    row('chat', '复制原文', () => {
+      Watch.copy(m.content)
+      notice('已复制')
+    }) +
+      row('chat', '引用', () => {
+        thread.draft += '> ' + m.content.replace(/\n/g, '\n> ') + '\n'
+        save()
+        back()
+        go('input')
+      }) +
+      row('assist', m.star ? '取消收藏' : '收藏', () => {
+        m.star = !m.star
+        save()
+        back()
+      }) +
+      row('mic', '朗读', () => Watch.speak(m.content)) +
+      row('mic', '停止朗读', () => Watch.speak('')) +
+      (m.role === 'assistant'
+        ? row('history', '重新生成', () => fork(i - 1, true)) +
+          row('chat', '继续回答', () => {
+            thread.draft = '请从刚才中断的位置继续回答。'
+            back()
+            send()
+          }) +
+          row('new', '从此处分支', () => fork(i + 1)) +
+          row('stats', '请求详情', () => {
+            recordId = m.id
+            go('usage')
+          })
+        : row('new', '编辑并分支', () => fork(i))) +
+      row('more', '删除消息', () =>
+        confirmAction('删除本条消息？', () => {
+          if (running) return notice('请先停止生成')
+          thread.messages.splice(i, 1)
+          if (!thread.messages.length) {
+            removeThread(thread)
+            thread = fresh()
+            tab('new')
+          } else {
+            save()
+            tab('chat')
+          }
+        }),
+      ),
+  )
+}
+function settingsUI() {
+  return list(
+    route('providers', '服务商与密钥', 'models') +
+      row(
+        'settings',
+        'Codex 网络',
+        () =>
+          edit('HTTP 代理', prefs.codexProxy || '', (v) => {
+            if (
+              v &&
+              (!/^[a-zA-Z0-9.-]+:\d{1,5}$/.test(v) ||
+                +v.split(':')[1] > 65535 ||
+                +v.split(':')[1] === 0)
+            )
+              throw Error('请输入主机:端口，留空跟随系统')
+            prefs.codexProxy = v
+            savePrefs()
+          }),
+        prefs.codexProxy || '跟随系统 · 可填写主机和端口',
+      ) +
+      route('assist') +
+      route('data', '数据管理', 'archive') +
+      route('phrases', '快捷短语', 'chat') +
+      row(
+        'chat',
+        '正文字号',
+        () => {
+          prefs.size = (prefs.size + 1) % 3
+          savePrefs()
+          render()
+        },
+        ['紧凑', '标准', '舒适'][prefs.size],
+      ) +
+      row(
+        'history',
+        '上下文轮数',
+        () =>
+          edit('上下文轮数', prefs.context, (v) => {
+            prefs.context = Math.max(1, Math.min(100, parseInt(v) || 12))
+            savePrefs()
+          }),
+        String(prefs.context),
+      ) +
+      row(
+        'home',
+        '启动页面',
+        () => {
+          prefs.start = { new: 'home', home: 'chat', chat: 'new' }[prefs.start]
+          savePrefs()
+          render()
+        },
+        prefs.start === 'chat' ? '最近对话' : names[prefs.start],
+      ) +
+      row(
+        'stats',
+        '每日预算',
+        () =>
+          edit('每日预算 / 元', prefs.budget || '', (v) => {
+            prefs.budget = Number(v) || 0
+            savePrefs()
+          }),
+        prefs.budget ? '¥' + prefs.budget : '未设置',
+      ) +
+      row('back', '退出应用', () => Watch.close()),
+  )
+}

@@ -1,0 +1,259 @@
+package dev.wrist.ai;
+
+import android.app.*;
+import android.os.*;
+import android.webkit.*;
+import android.database.*;
+import android.database.sqlite.*;
+import android.content.*;
+import android.graphics.*;
+import android.net.Uri;
+import android.view.*;
+import android.util.Base64;
+import android.security.keystore.*;
+import android.speech.tts.TextToSpeech;
+import android.media.MediaRecorder;
+import org.json.*;
+import java.io.*;
+import java.net.*;
+import java.util.*;
+import java.util.concurrent.*;
+import java.security.KeyStore;
+import javax.crypto.*;
+import javax.crypto.spec.GCMParameterSpec;
+import static java.nio.charset.StandardCharsets.UTF_8;
+
+public class Main extends Activity {
+    WebView web;
+    SQLiteDatabase db;
+    static SecretKey key;
+    TextToSpeech tts;
+    MediaRecorder recorder;
+    File recording;
+    String export;
+    final ExecutorService pool=Executors.newCachedThreadPool();
+    final Map<String,HttpURLConnection> calls=new ConcurrentHashMap<>();
+    boolean alive=true;
+    static final String ROOT="https://watch.invalid/";
+    public void onCreate(Bundle state){
+        super.onCreate(state);
+        db=openOrCreateDatabase("watch.db",0,null);
+        db.execSQL("CREATE TABLE IF NOT EXISTS records (k TEXT PRIMARY KEY,v TEXT)");
+        initKey();
+        startPage();
+    }
+    static synchronized void initKey(){
+        if(key!=null)return;
+        try{
+            KeyStore ks=KeyStore.getInstance("AndroidKeyStore");
+            ks.load(null);
+            if(!ks.containsAlias("watch")){
+                KeyGenerator gen=KeyGenerator.getInstance("AES","AndroidKeyStore");
+                gen.init(new KeyGenParameterSpec.Builder("watch",3).setBlockModes("GCM").setEncryptionPaddings("NoPadding").build());
+                gen.generateKey();
+            }
+            key=(SecretKey)ks.getKey("watch",null);
+        }catch(Exception e){throw new IllegalStateException(e);}
+    }
+    void startPage(){
+        web=new WebView(this);
+        setContentView(web);
+        web.setBackgroundColor(Color.BLACK);
+        web.setVerticalScrollBarEnabled(false);
+        WebSettings ws=web.getSettings();
+        ws.setJavaScriptEnabled(true);
+        ws.setAllowFileAccess(false);
+        ws.setAllowContentAccess(false);
+        ws.setTextZoom(100);
+        ws.setUseWideViewPort(true);
+        ws.setLoadWithOverviewMode(true);
+        web.addJavascriptInterface(new Bridge(),"Watch");
+        web.setWebViewClient(new WebViewClient(){
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r){return true;}
+            public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest req){
+                String url=req.getUrl().toString();
+                if(url.startsWith(ROOT)&&!url.contains("..")){
+                    String f=url.substring(ROOT.length());
+                    String mime=f.endsWith(".js")?"application/javascript":f.endsWith(".css")?"text/css":f.endsWith(".woff2")?"font/woff2":"text/html";
+                    try{return new WebResourceResponse(mime,"UTF-8",getAssets().open(f));}catch(Exception ignored){}
+                }
+                return new WebResourceResponse("text/plain","UTF-8",null);
+            }
+        });
+        web.loadUrl(ROOT+"index.html");
+    }
+    void js(String code){runOnUiThread(()->{if(alive)web.evaluateJavascript(code,null);});}
+    void signal(String type,String data){js("receive("+JSONObject.quote(type)+","+JSONObject.quote(data)+")");}
+    public void onBackPressed(){js("back()");}
+    public boolean dispatchGenericMotionEvent(MotionEvent e){
+        if(e.getAction()==MotionEvent.ACTION_SCROLL){
+            float d=e.getAxisValue(MotionEvent.AXIS_VSCROLL);
+            if(d==0)d=e.getAxisValue(MotionEvent.AXIS_SCROLL);
+            js("scrollList("+(-d*89)+")");return true;
+        }
+        return super.dispatchGenericMotionEvent(e);
+    }
+    void releaseMic(){
+        if(recorder!=null){recorder.release();recorder=null;}
+        if(recording!=null)recording.delete();
+    }
+    protected void onDestroy(){
+        alive=false;
+        if(tts!=null)tts.shutdown();
+        releaseMic();
+        for(HttpURLConnection c:calls.values())pool.execute(c::disconnect);
+        pool.shutdown();
+        web.destroy();db.close();super.onDestroy();
+    }
+    static String crypt(String s,boolean encrypt)throws Exception{
+        Cipher c=Cipher.getInstance("AES/GCM/NoPadding");
+        if(encrypt){
+            c.init(Cipher.ENCRYPT_MODE,key);
+            return Base64.encodeToString(c.getIV(),2)+":"+Base64.encodeToString(c.doFinal(s.getBytes(UTF_8)),2);
+        }
+        String[] parts=s.split(":");
+        c.init(Cipher.DECRYPT_MODE,key,new GCMParameterSpec(128,Base64.decode(parts[0],2)));
+        return new String(c.doFinal(Base64.decode(parts[1],2)),UTF_8);
+    }
+    void readAloud(String s){
+        tts.stop();
+        for(int i=0;i<s.length();i+=3500)tts.speak(s.substring(i,Math.min(s.length(),i+3500)),TextToSpeech.QUEUE_ADD,null,"reply"+i);
+    }
+    public void onPause(){js("if(typeof save==='function'){thread.pos=position;save()}");super.onPause();}
+    class Bridge{
+        @JavascriptInterface public String qr(String link)throws Exception{
+            com.google.zxing.common.BitMatrix grid=new com.google.zxing.qrcode.QRCodeWriter().encode(link,com.google.zxing.BarcodeFormat.QR_CODE,250,250);
+            Bitmap image=Bitmap.createBitmap(250,250,Bitmap.Config.RGB_565);
+            for(int y=0;y<250;y++)for(int x=0;x<250;x++)image.setPixel(x,y,grid.get(x,y)?Color.BLACK:Color.WHITE);
+            ByteArrayOutputStream out=new ByteArrayOutputStream();
+            image.compress(Bitmap.CompressFormat.PNG,100,out);image.recycle();
+            return "data:image/png;base64,"+Base64.encodeToString(out.toByteArray(),2);
+        }
+        @JavascriptInterface public String get(String k)throws Exception{
+            try(Cursor c=db.rawQuery("SELECT v FROM records WHERE k=?",new String[]{k})){
+                if(!c.moveToNext())return "";
+                return k.startsWith("secret")?crypt(c.getString(0),false):c.getString(0);
+            }
+        }
+        @JavascriptInterface public String keys(String prefix){
+            JSONArray a=new JSONArray();
+            try(Cursor c=db.rawQuery("SELECT k FROM records WHERE k LIKE ? ORDER BY k DESC",new String[]{prefix+"%"})){
+                while(c.moveToNext())a.put(c.getString(0));
+            }return a.toString();
+        }
+        @JavascriptInterface public void put(String k,String v)throws Exception{
+            if(v.isEmpty())db.delete("records","k=?",new String[]{k});
+            else db.execSQL("INSERT OR REPLACE INTO records VALUES(?,?)",new Object[]{k,k.startsWith("secret")?crypt(v,true):v});
+        }
+        @JavascriptInterface public void close(){runOnUiThread(()->finish());}
+        @JavascriptInterface public void copy(String s){runOnUiThread(()->getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Watch AI",s)));}
+        @JavascriptInterface public void speak(String s){runOnUiThread(()->{
+            if(tts==null)tts=new TextToSpeech(Main.this,status->{if(status==0)readAloud(s);else signal("error","无法启动朗读服务");});
+            else if(s.isEmpty())tts.stop();else readAloud(s);
+        });}
+        @JavascriptInterface public void cancel(String id){pool.execute(()->{HttpURLConnection c=calls.remove(id);if(c!=null)c.disconnect();});}
+        @JavascriptInterface public void request(String id,String json){pool.execute(()->fetch(id,json));}
+        @JavascriptInterface public void pick(String type){runOnUiThread(()->{
+            try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type),1);}
+            catch(Exception e){signal("error","文件选择器不可用");}
+        });}
+        @JavascriptInterface public void save(String name,String data){runOnUiThread(()->{
+            export=data;
+            try{startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType(name.endsWith("json")?"application/json":"text/plain").putExtra(Intent.EXTRA_TITLE,name),2);}
+            catch(Exception e){signal("error","无法创建文件");}
+        });}
+        @JavascriptInterface public void record(boolean start){runOnUiThread(()->{
+            try{
+                if(start){
+                    if(checkSelfPermission("android.permission.RECORD_AUDIO")!=0){
+                        requestPermissions(new String[]{"android.permission.RECORD_AUDIO"},9);signal("error","授权后请重新开始录音");return;
+                    }
+                    recording=new File(getCacheDir(),"voice.m4a");
+                    recorder=new MediaRecorder();
+                    recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
+                    recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
+                    recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
+                    recorder.setAudioSamplingRate(16000);recorder.setMaxDuration(120000);
+                    recorder.setOutputFile(recording.toString());recorder.prepare();recorder.start();
+                    signal("recording","");
+                }else if(recorder!=null){recorder.stop();signal("audio",Base64.encodeToString(java.nio.file.Files.readAllBytes(recording.toPath()),2));releaseMic();}
+            }catch(Exception e){releaseMic();signal("error","录音失败，请检查麦克风或延长录音时间");}
+        });}
+    }
+    protected void onActivityResult(int code,int result,Intent data){
+        if(result!=RESULT_OK||data==null){export=null;return;}
+        Uri uri=data.getData();
+        pool.execute(()->{
+            try{
+                if(code==2){
+                    try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){out.write(export.getBytes(UTF_8));}
+                    export=null;signal("notice","已导出");return;
+                }
+                String type=getContentResolver().getType(uri);
+                try(InputStream in=getContentResolver().openInputStream(uri)){
+                    ByteArrayOutputStream buf=new ByteArrayOutputStream();
+                    if(type!=null&&type.startsWith("image/")){
+                        BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;
+                        try(InputStream bounds=getContentResolver().openInputStream(uri)){BitmapFactory.decodeStream(bounds,null,o);}
+                        o.inSampleSize=1;while(Math.max(o.outWidth,o.outHeight)/o.inSampleSize>1600)o.inSampleSize*=2;
+                        o.inJustDecodeBounds=false;
+                        Bitmap b=BitmapFactory.decodeStream(in,null,o);
+                        b.compress(Bitmap.CompressFormat.JPEG,78,buf);b.recycle();
+                        signal("image","data:image/jpeg;base64,"+Base64.encodeToString(buf.toByteArray(),2));return;
+                    }
+                    byte[] chunk=new byte[8192];int n;
+                    while((n=in.read(chunk))!=-1){if(buf.size()+n>8388608)throw new IOException("文件超过 8 MB");buf.write(chunk,0,n);}
+                    if("application/pdf".equals(type))signal("pdf",Base64.encodeToString(buf.toByteArray(),2));
+                    else signal("file",buf.toString("UTF-8"));
+                }
+            }catch(Exception e){signal("error","文件处理失败 "+e.getMessage());}
+        });
+    }
+    void fetch(String id,String json){
+        HttpURLConnection c=null;
+        try{
+            JSONObject req=new JSONObject(json);
+            URL url=new URL(req.getString("url"));
+            boolean explicitHttp=url.getProtocol().equals("http")&&url.getPath().endsWith("/chat/completions")&&url.toString().equals(req.optString("approvedHttp"));
+            if(!explicitHttp&&!url.getProtocol().equals("https")&&!(url.getProtocol().equals("http")&&url.getHost().matches("localhost|127\\.0\\.0\\.1|(?:10|192\\.168|172\\.(?:1[6-9]|2[0-9]|3[01]))\\.[0-9.]+")))throw new IOException("公网地址需要 HTTPS");
+            if(req.has("proxy") && ("chatgpt.com".equals(url.getHost())||"auth.openai.com".equals(url.getHost()))){
+                URI proxy=URI.create("http://"+req.getString("proxy"));
+                c=(HttpURLConnection)url.openConnection(new Proxy(Proxy.Type.HTTP,new InetSocketAddress(proxy.getHost(),proxy.getPort())));
+            }else c=(HttpURLConnection)url.openConnection();
+            calls.put(id,c);
+            c.setInstanceFollowRedirects(false);c.setConnectTimeout(20000);c.setReadTimeout(req.optInt("timeout",120)*1000);
+            JSONObject h=req.getJSONObject("headers");
+            for(Iterator<String> it=h.keys();it.hasNext();){String k=it.next();c.setRequestProperty(k,h.getString(k));}
+            if(req.has("body")){
+                c.setDoOutput(true);
+                if(req.has("audio"))c.setRequestProperty("Content-Type","multipart/form-data; boundary=WatchAiUpload");
+                try(OutputStream out=c.getOutputStream()){
+                    if(req.has("audio")){
+                        String boundary="WatchAiUpload";
+
+                        out.write(("--"+boundary+"\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\n"+req.getString("body")+"\r\n--"+boundary+"\r\nContent-Disposition: form-data; name=\"file\"; filename=\"voice.m4a\"\r\nContent-Type: audio/mp4\r\n\r\n").getBytes(UTF_8));
+                        out.write(Base64.decode(req.getString("audio"),2));out.write(("\r\n--"+boundary+"--\r\n").getBytes(UTF_8));
+                    }else out.write(req.getString("body").getBytes(UTF_8));
+                }
+            }
+            int status=c.getResponseCode();
+            boolean ok=status>=200&&status<300;
+            InputStream input=ok?c.getInputStream():c.getErrorStream();
+            StringBuilder buf=new StringBuilder();
+            if(input!=null)try(BufferedReader reader=new BufferedReader(new InputStreamReader(input,UTF_8))){
+                String line;
+                while((line=reader.readLine())!=null){
+                    if(!calls.containsKey(id))return;
+                    if(ok&&req.optBoolean("ndjson")&&!line.isEmpty())signal(id,line);
+                    else if(ok&&line.startsWith("data:")){String item=line.substring(5).trim();if(item.equals("[DONE]"))break;if(!item.isEmpty())signal(id,item);}
+                    else if(!line.startsWith("event:")&&!line.startsWith(":"))buf.append(line).append('\n');
+                    if(!ok&&buf.length()>2048)break;
+                }
+            }
+            if(!ok)throw new IOException("HTTP "+status+" "+buf);
+            if(buf.toString().trim().length()>0)signal(id,buf.toString());
+            signal(id,"");
+        }catch(Exception e){signal("!"+id,e.getMessage()==null?"连接失败":e.getMessage());}
+        finally{calls.remove(id);if(c!=null)c.disconnect();}
+    }
+}

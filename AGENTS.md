@@ -1,0 +1,6 @@
+# Watch AI
+
+- [README](README.md) 为构建、签名与运行约束的权威说明。prototype 只用于设计对照，打包入口是 app/assets/index.html。
+- 目标系统 WebView 为 Chromium 83，页面不可依赖联网资源。新增 JS 和 CSS 需核对这一版本支持情况。仅受信任的本地页面可以访问 Watch 原生桥。Marked 含 Chromium 83 无法解析的私有方法，构建时保留 esbuild 的 chrome83 目标与 IIFE 封装，避免全局变量冲突。
+- DSH 导入只读电脑账号库，禁止共用或消耗电脑的刷新令牌。测试续期使用模拟响应。
+- 协议返回的缓存和推理字段可能已计入输入或输出。修改计量后用 tests/watch.cjs 检查重复计数和未知值。

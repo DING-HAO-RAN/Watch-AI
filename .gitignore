@@ -1,0 +1,13 @@
+.build/
+node_modules/
+*.jks
+*.pass
+dist/*
+!dist/provider.example.json
+!dist/WatchAI.apk
+docs/superpowers/
+.env
+.env.*
+*.keystore
+*.idsig
+local.properties
