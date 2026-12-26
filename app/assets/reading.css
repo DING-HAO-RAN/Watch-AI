@@ -286,3 +286,152 @@
 .read .prose > :first-child {
   margin-top: 0;
 }
+.answer a,
+.answer a:visited {
+  color: inherit;
+  text-decoration: none;
+}
+.prose a[href] {
+  color: #d6dfe6;
+  font-weight: 500;
+}
+.prose a[href]::after {
+  content: '↗';
+  font-size: 0.72em;
+  color: #a2b0bc;
+  vertical-align: 0.12em;
+  margin-left: 0.12em;
+}
+.annotation,
+.activity-label,
+.source-note {
+  font: 400 0.84em/1.48 sans-serif;
+  color: #aeb9c3;
+  overflow-wrap: anywhere;
+}
+.annotation summary,
+.activity-label,
+.source-row,
+.query-log > div {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  min-height: 2.45em;
+}
+.annotation summary {
+  list-style: none;
+  font-weight: 500;
+  color: #c6cfd7;
+  cursor: pointer;
+}
+.annotation summary::-webkit-details-marker {
+  display: none;
+}
+.annotation svg,
+.activity-label svg {
+  width: 1.08em;
+  height: 1.08em;
+  flex: none;
+  color: #98a9b6;
+  stroke-width: 1.65;
+}
+.annotation summary span,
+.activity-label span,
+.query-log span {
+  flex: 1;
+  min-width: 0;
+  margin-left: 0.48em;
+}
+.annotation summary svg:last-child {
+  transition: transform 0.18s ease;
+  width: 0.95em;
+  height: 0.95em;
+}
+.annotation[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.thought {
+  margin-bottom: 0.24em;
+}
+.thought-body {
+  border-left: 2px solid #344048;
+  margin: 0.12em 0 0.72em 0.48em;
+  padding-left: 0.87em;
+  white-space: pre-wrap;
+  line-height: 1.58;
+}
+.sources {
+  border-top: 1px solid #252b30;
+  margin-top: 0.65em;
+}
+.source-row {
+  padding: 0.53em 0;
+  border-top: 1px solid #1d2328;
+}
+.source-index {
+  flex: none;
+  font-size: 0.83em;
+  width: 1.65em;
+  height: 1.65em;
+  border-radius: 50%;
+  text-align: center;
+  line-height: 1.65;
+  font-variant-numeric: tabular-nums;
+  color: #bfcad2;
+  background: #1b2126;
+  align-self: flex-start;
+  margin: 0.08em 0.55em 0 0;
+}
+.source-body {
+  color: #e1e7ec;
+  font-weight: 500;
+  line-height: 1.38;
+  min-width: 0;
+  flex: 1;
+  margin-right: 0.5em;
+}
+.source-body small {
+  display: block;
+  color: #9caab5;
+  font-weight: 400;
+  font-size: 0.84em;
+  line-height: 1.35;
+  margin-top: 0.18em;
+}
+.source-row svg {
+  width: 0.93em;
+  height: 0.93em;
+}
+.annotation summary:active,
+.answer a:active {
+  opacity: 0.65;
+}
+.query-log {
+  font-size: 0.93em;
+  border-top: 1px solid #252b30;
+  padding: 0.34em 0;
+}
+.query-log > div {
+  min-height: 1.95em;
+  padding: 0.15em 0;
+}
+.query-log svg {
+  width: 0.88em;
+  height: 0.88em;
+}
+.activity-label svg {
+  animation: breathe 1.7s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .activity-label svg {
+    animation: none;
+  }
+}

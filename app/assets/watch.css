@@ -230,8 +230,7 @@ textarea#question {
   padding-left: 1.25em;
 }
 .answer li::marker,
-.answer strong,
-.answer a {
+.answer strong {
   color: var(--blue);
 }
 .answer pre,
@@ -264,10 +263,6 @@ textarea#question {
 .answer table {
   border-collapse: collapse;
 }
-.answer details {
-  font-size: 0.86em;
-  color: #bfade6;
-}
 .bubble,
 .plain {
   white-space: pre-wrap;
@@ -283,9 +278,6 @@ textarea#question {
 .answer .diagram svg {
   width: 100%;
   height: auto;
-}
-.answer summary {
-  padding: 6px 0;
 }
 .big {
   width: 360px;

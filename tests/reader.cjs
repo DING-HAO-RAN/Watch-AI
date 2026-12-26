@@ -127,6 +127,47 @@ module.exports = async function readerTests(p) {
     ]
   })
   assert.deepEqual(stream, [true, true, true, 145])
+  await p.evaluate(() => {
+    thread.messages = [
+      {
+        id: 'ref',
+        role: 'assistant',
+        model: 'Watch AI',
+        think: '先确认光的传播方向，再比较两种介质的折射率。',
+        content: '光从空气进入水中时，折射角通常小于入射角。',
+        queries: ['光的折射 定律'],
+        sources: [
+          {
+            title: '光的折射与折射定律',
+            url: 'https://example.org/ref',
+            date: '2026-01-08',
+          },
+          {
+            title: '从波的传播速度理解折射现象',
+            url: 'https://physics.example.org/optics',
+          },
+        ],
+      },
+    ]
+    Watch.copy = (s) => (window.copied = s)
+    position = 0
+    follow = false
+    tab('read')
+  })
+  const preview = (name) => p.screenshot({ path: '.build/' + name + '.png' })
+  await preview('answer')
+  await p.locator('.thought summary').click()
+  await preview('thought')
+  await p.locator('.sources summary').click()
+  await p.evaluate(() => {
+    refreshMessage(thread)
+    const box = $('.chat')
+    box.scrollTop += $('.sources').getBoundingClientRect().top - 110
+  })
+  assert.equal(await p.locator('.annotation[open]').count(), 2)
+  await preview('sources')
+  await p.locator('.source-row').first().click()
+  assert.equal(await p.evaluate(() => window.copied), 'https://example.org/ref')
   for (const size of [390, 466]) {
     await p.setViewportSize({ width: size, height: size })
     const safe = await p.evaluate(() => {

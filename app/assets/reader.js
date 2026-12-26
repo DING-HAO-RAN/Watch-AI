@@ -11,6 +11,37 @@ function library(name) {
     }))
   )
 }
+function disclosure(kind, glyph, title, body) {
+  return (
+    '<details class="annotation ' +
+    kind +
+    '"><summary>' +
+    icon(glyph) +
+    '<span>' +
+    esc(title) +
+    '</span>' +
+    icon('down') +
+    '</summary>' +
+    body +
+    '</details>'
+  )
+}
+function activityLabel(m) {
+  const label = m.progress || '正在思考…'
+  return (
+    '<div class="activity-label">' +
+    icon(
+      label.includes('搜')
+        ? 'search'
+        : label.includes('资料')
+          ? 'globe'
+          : 'assist',
+    ) +
+    '<span>' +
+    esc(label) +
+    '</span></div>'
+  )
+}
 function messageHTML(m, i) {
   const files = (m.files || [])
     .map((id) => {
@@ -31,24 +62,24 @@ function messageHTML(m, i) {
     attrs +
     '>' +
     (m.think
-      ? '<details><summary>思考过程</summary><div class="plain">' +
-        esc(m.think) +
-        '</div></details>'
+      ? disclosure(
+          'thought',
+          'assist',
+          pending && !m.content && !m.progress ? '正在思考' : '思考过程',
+          '<div class="thought-body">' + esc(m.think) + '</div>',
+        )
       : '') +
     '<div class="prose">' +
     (m.content
       ? markdown(m.content)
       : pending
-        ? esc(m.progress || '正在思考…')
+        ? m.think && !m.progress
+          ? ''
+          : activityLabel(m)
         : '') +
     '</div>' +
     (m.error || (m.pending && !pending)
       ? '<div class="danger">' + esc(m.error || '生成已中断') + '</div>'
-      : '') +
-    (m.queries?.length
-      ? '<div class="plain"><small>' +
-        m.queries.map((q, i) => '⌕ ' + (i + 1) + ' · ' + esc(q)).join('<br>') +
-        '</small></div>'
       : '') +
     Search.citations(m) +
     '<div class="status">' +
@@ -143,8 +174,12 @@ function refreshMessage(t, done = false) {
     n++
   }
   while (prev.childNodes.length > n) prev.lastChild.remove()
-  const opened = Array.from(node.querySelectorAll('details')).map((d) => d.open)
-  next.querySelectorAll('details').forEach((d, k) => (d.open = !!opened[k]))
+  for (const panel of next.querySelectorAll('.annotation')) {
+    const previous = node.querySelector(
+      panel.classList.contains('thought') ? '.thought' : '.sources',
+    )
+    if (previous?.open) panel.open = true
+  }
   while (node.firstChild !== prev) node.firstChild.remove()
   while (node.lastChild !== prev) node.lastChild.remove()
   while (next.firstChild !== updated) node.insertBefore(next.firstChild, prev)

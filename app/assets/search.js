@@ -109,34 +109,62 @@ const Search = (() => {
           if (a.type === 'url_citation') source(m, a, true)
     }
   }
+
   function citations(m) {
-    return m.sources?.length
-      ? '<details><summary>参考来源 · ' +
-          m.sources.length +
-          '</summary>' +
-          m.sources
-            .map(
-              (s, i) =>
-                '<p><a href="' +
-                esc(s.url) +
-                '">[' +
-                (i + 1) +
-                '] ' +
-                esc(s.title) +
-                '</a><small>' +
-                esc(s.date) +
-                '</small></p>',
-            )
-            .join('') +
-          '</details>'
-      : m.search &&
-          m.search !== 'off' &&
-          (m.searched || m.queries?.length || m.search !== 'auto') &&
-          !m.pending
-        ? '<small>' +
+    const sources = m.sources || [],
+      queries = m.queries || []
+    const empty =
+      m.search &&
+      m.search !== 'off' &&
+      (m.searched || queries.length || m.search !== 'auto') &&
+      !m.pending
+        ? '<div class="source-note">' +
           (m.searched ? '已检索 · 无来源链接' : '未确认联网检索') +
-          '</small>'
+          '</div>'
         : ''
+    if (!sources.length && !queries.length) return empty
+    const title = sources.length
+      ? '参考来源 · ' + sources.length
+      : '搜索记录 · ' + queries.length
+    const links = sources
+      .map((s, i) => {
+        let domain
+        try {
+          const url = new URL(s.url)
+          if (!['https:', 'http:'].includes(url.protocol)) return ''
+          domain = url.hostname.replace(/^www\./, '')
+        } catch {
+          return ''
+        }
+        return (
+          '<a class="source-row" href="' +
+          esc(s.url) +
+          '" aria-label="复制链接 ' +
+          esc(s.title || domain) +
+          '"><span class="source-index">' +
+          (i + 1) +
+          '</span><span class="source-body">' +
+          esc(s.title || domain) +
+          '<small>' +
+          esc(domain) +
+          (s.date ? ' · ' + esc(s.date) : '') +
+          '</small></span>' +
+          icon('copy') +
+          '</a>'
+        )
+      })
+      .join('')
+    const log = queries.length
+      ? '<div class="query-log">' +
+        queries
+          .map(
+            (q) =>
+              '<div>' + icon('search') + '<span>' + esc(q) + '</span></div>',
+          )
+          .join('') +
+        '</div>'
+      : ''
+    return disclosure('sources', 'globe', title, links + log + empty)
   }
   register('codex', {
     modes: ['auto', 'live', 'indexed'],
