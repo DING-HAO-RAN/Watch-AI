@@ -23,20 +23,25 @@ async function render() {
         const c = document
           .querySelector("canvas")
           .getContext("2d", { alpha: false });
+        const models = [
+          "GPT-6.3 Astra",
+          "DeepSeek V4.1 Flash",
+          "Claude Sonnet 5.6",
+        ];
         const start = [0, 5, 11, 15, 21.5, 27.5, 34, 39, 44.5, 50, 55];
         const scenes = [
           [
             "WATCH AI",
             "Watch AI",
-            "抬腕，即可提问",
-            "一个问题，抬腕就能问。Watch AI。",
+            "原生接入订阅",
+            "原生接入 Codex 和 WorkBuddy 订阅。",
             0,
           ],
           [
             "MODELS",
-            "自由切换",
-            "轻点顶部模型名称",
-            "从 DeepSeek 到其他常用模型，轻点顶部就能切换。",
+            "多模型切换",
+            "模型示例 · 以各服务商账号权限为准",
+            "在手表上，轻点顶部就能切换已接入的模型。",
             1,
           ],
           [
@@ -76,16 +81,16 @@ async function render() {
           ],
           [
             "SETUP    02",
-            "接入服务",
-            "填写密钥与模型 ID",
-            "选好协议，填入密钥和模型编号，保存并启用。",
+            "Codex",
+            "在另一台设备上输入登录码",
+            "选 Codex，在另一台设备上输入登录码。",
             0,
           ],
           [
             "SETUP    03",
-            "开口就问",
-            "键盘输入   /   语音输入",
-            "回到新对话，输入问题，或点麦克风直接说。",
+            "WorkBuddy",
+            "手机扫码，确认登录",
+            "用 WorkBuddy，手机扫码确认，就能在手表上提问。",
             0,
           ],
           ["WATCH AI", "Watch AI", "答案，就在腕间", "", 0],
@@ -343,6 +348,27 @@ async function render() {
             function face(idx) {
               const u = t - start[idx];
               c.drawImage(images[scenes[idx][4]], -361, -361, 722, 723);
+
+              if ([0, 2, 3, 9].includes(idx)) {
+                bar(-145, -266, 290, 64, 0, "black");
+                label(models[0] + " ﹀", 0, -221, 32, "white", 650);
+              }
+              if (idx === 1) {
+                disk(350, "black");
+                label("切换模型", 0, -215, 38, "white", 700);
+                models.forEach((name, n) => {
+                  let y = -161 + n * 122;
+                  bar(-251, y, 502, 108, 39, n ? "#171f28" : "#18324a");
+                  label(name, 0, y + 48, 35, n ? "white" : ice, 600);
+                  label(
+                    ["Codex", "DeepSeek", "Anthropic"][n],
+                    0,
+                    y + 85,
+                    26,
+                    "#aac6df",
+                  );
+                });
+              }
               if (idx === 2) {
                 bar(-310, -94, 620, 227, 0, "black");
                 for (let j = -1; j < 2; j++)
@@ -350,24 +376,30 @@ async function render() {
                     disk(9, ice),
                   );
               }
-              if (idx === 6 || idx === 7) {
+              if ([6, 7, 8].includes(idx)) {
                 disk(350, "black");
-                let rows =
+                const rows =
                   idx === 6
                     ? u < 2
                       ? ["首次使用", "配置模型"]
                       : ["模型服务", "＋  添加服务商"]
-                    : [
-                        "添加服务商",
-                        "协议     DeepSeek",
-                        "密钥     ••••••••",
-                        "模型 ID    deepseek-chat",
-                        "保存并启用",
-                      ];
+                    : idx === 7
+                      ? [
+                          "添加服务商",
+                          "导入配置或授权",
+                          "Codex 设备码登录",
+                          "WorkBuddy 扫码登录",
+                        ]
+                      : [
+                          "WorkBuddy",
+                          "手机扫码登录",
+                          "在手机上确认",
+                          "开始对话",
+                        ];
                 label(rows[0], 0, idx === 6 ? -91 : -212, 44, "white", 700);
                 rows.slice(1).forEach((s, n) => {
                   let y = idx === 6 ? 0 : -162 + n * 106,
-                    last = n === rows.length - 2;
+                    last = idx === 7 ? n === 1 : n === rows.length - 2;
                   let f =
                     idx === 6
                       ? smooth((Math.min(u, 3.99) % 2) / 0.28)
@@ -408,8 +440,8 @@ async function render() {
                   0.82,
               );
               group(
-                i === 8 ? 159 : 0,
-                i === 8 ? 203 : i === 7 ? 199 : i === 1 ? -125 : 44,
+                0,
+                i === 8 ? 94 : i === 7 ? -12 : i === 1 ? -125 : 44,
                 1,
                 sin(q * PI),
                 () => {
@@ -487,16 +519,15 @@ async function render() {
             if (i === 0) {
               if (u < 1.62) return;
               group(0, 0, 1, smooth((u - 1.62) / 0.82), () => {
-                head("Watch AI", 15, 161);
-                label(sub, 0, 115, 54, white);
+                head("Watch AI", -66, 152);
+                label(sub, 0, 43, 58, white, 650);
+                card(164, "Codex    +    WorkBuddy", 0, 690);
               });
             }
             if (i === 1) {
               head(title, -132);
-              label(sub, 0, -46, 38, ice);
-              ["DeepSeek V3.2", "GPT-5", "Claude Sonnet"].forEach((s, n) =>
-                card(63 + n * 109, s, n, 555),
-              );
+              label(sub, 0, -46, 33, ice);
+              models.forEach((s, n) => card(63 + n * 109, s, n, 555));
             }
             if (i === 3) {
               head("力与速度垂直", -246, 85);
@@ -606,7 +637,14 @@ async function render() {
               label("Tokens", -151, 104, 26, ice);
             }
             if ([6, 7, 8].includes(i)) {
-              label("0" + (i - 5) + "   /   03", 0, -148, 32, ice, 600);
+              label(
+                ["首次使用", "登录方式  A", "登录方式  B"][i - 6],
+                0,
+                -148,
+                32,
+                ice,
+                600,
+              );
               head(title, 0, 111);
               label(sub, 0, 96, 45, white);
               for (let j = 0; j < 3; j++) {
@@ -621,15 +659,8 @@ async function render() {
                   ice,
                 );
               }
-              if (i === 8) {
-                label("麦克风需接入语音转写服务", 0, 293, 30, "#add9ff");
-                for (let n = -22; n <= 22; n++) {
-                  let h =
-                    6 +
-                    Math.abs(57 * cos(n * 0.4 + t * 8) * sin(n * 0.65 - t * 3));
-                  bar(n * 12, -261 - h / 2, 6, h, 3, ice);
-                }
-              }
+              if (i === 7 || i === 8)
+                label("手表与电脑共享订阅额度", 0, 275, 33, ice);
             }
           });
           if (i === 2)
@@ -644,7 +675,8 @@ async function render() {
               smooth((u - 1.78) / 0.96),
               () => {
                 head("Watch AI", 16, 197);
-                label(sub, 0, 151, 60, white, 600);
+                label("Codex   +   WorkBuddy", 0, 137, 60, ice, 600);
+                label(sub, 0, 227, 48, white, 600);
               },
             );
           if (shift > 0.001 && t > 0.8 && t < 51) {
