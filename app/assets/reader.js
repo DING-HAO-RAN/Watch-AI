@@ -11,39 +11,6 @@ function library(name) {
     }))
   )
 }
-function markdown(s) {
-  try {
-    return renderMarkdown(s)
-  } catch {
-    return '<div class="plain">' + esc(s) + '</div>'
-  }
-}
-function renderMarkdown(s) {
-  let math = []
-  const text = s.replace(
-    /(?:\x60{3}[\s\S]*?\x60{3}|\x60[^\x60\n]*\x60)|(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\(.+?\\\)|\$[^\s$][^$\n]*?\$)/g,
-    (all, f) => (f ? 'WAMATH' + (math.push(f) - 1) + 'END' : all),
-  )
-  let html = DOMPurify.sanitize(marked.parse(text, { breaks: true }), {
-    USE_PROFILES: { html: true },
-    FORBID_TAGS: [
-      'style',
-      'form',
-      'input',
-      'button',
-      'textarea',
-      'select',
-      'video',
-      'audio',
-      'iframe',
-      'object',
-      'embed',
-    ],
-    ALLOW_DATA_ATTR: false,
-    FORBID_ATTR: ['style', 'id', 'name', 'srcset'],
-  })
-  return html.replace(/WAMATH(\d+)END/g, (s, n) => esc(math[n] || s))
-}
 function messageHTML(m, i) {
   const files = (m.files || [])
     .map((id) => {
@@ -68,11 +35,13 @@ function messageHTML(m, i) {
         esc(m.think) +
         '</div></details>'
       : '') +
-    (pending
-      ? '<div class="plain">' +
-        esc(m.content || m.progress || '正在思考…') +
-        '</div>'
-      : markdown(m.content)) +
+    '<div class="prose">' +
+    (m.content
+      ? markdown(m.content)
+      : pending
+        ? esc(m.progress || '正在思考…')
+        : '') +
+    '</div>' +
     (m.error || (m.pending && !pending)
       ? '<div class="danger">' + esc(m.error || '生成已中断') + '</div>'
       : '') +
@@ -88,25 +57,13 @@ function messageHTML(m, i) {
     '　•••</div></div>'
   )
 }
-async function decorate() {
-  const box = $('.chat')
+async function decorate(box = $('.chat'), final = true) {
   if (!box) return
   try {
-    if (/[\\$]/.test(box.textContent)) {
-      await library('katex')
-      await library('auto-render')
-      renderMathInElement(box, {
-        throwOnError: false,
-        trust: false,
-        maxSize: 8,
-        delimiters: [
-          { left: '$$', right: '$$', display: true },
-          { left: '\\[', right: '\\]', display: true },
-          { left: '\\(', right: '\\)', display: false },
-          { left: '$', right: '$', display: false },
-        ],
-      })
-    }
+    typeset(box)
+    fitMath(box, !final)
+    for (const table of box.querySelectorAll('table,pre')) markOverflow(table)
+    if (!final) return
     for (const el of box.querySelectorAll('pre code:not([data-ready])')) {
       el.dataset.ready = 1
       if (
@@ -159,22 +116,163 @@ async function decorate() {
 }
 function refreshMessage(t, done = false) {
   if (thread !== t || !['read', 'chat'].includes(page)) return
-  let stick = follow,
-    el = $('.chat'),
+  const el = $('.chat'),
+    i = t.messages.length - 1,
+    m = t.messages[i],
+    node = el.lastElementChild
+  const stick = follow,
     y = el.scrollTop
-  if (done) {
-    position = y
-    render()
-  } else {
-    let i = t.messages.length - 1,
-      node = el.lastElementChild,
-      open = node.querySelector('details[open]')
-    node.outerHTML = messageHTML(t.messages[i], i)
-    if (open && el.lastElementChild.querySelector('details'))
-      el.lastElementChild.querySelector('details').open = true
+  const template = document.createElement('template')
+  template.innerHTML = messageHTML(m, i)
+  const next = template.content.firstElementChild
+  const prev = node.querySelector('.prose'),
+    updated = next.querySelector('.prose')
+  // Preserve completed blocks and their local scroll offsets while the tail changes.
+  const blocks = Array.from(updated.childNodes)
+  let n = 0
+  for (const part of blocks) {
+    const old = prev.childNodes[n]
+    const signature = part.outerHTML || part.textContent
+    if (old && old.markup === signature) {
+      n++
+      continue
+    }
+    while (prev.childNodes.length > n) prev.lastChild.remove()
+    part.markup = signature
+    prev.appendChild(part)
+    n++
   }
+  while (prev.childNodes.length > n) prev.lastChild.remove()
+  const opened = Array.from(node.querySelectorAll('details')).map((d) => d.open)
+  next.querySelectorAll('details').forEach((d, k) => (d.open = !!opened[k]))
+  while (node.firstChild !== prev) node.firstChild.remove()
+  while (node.lastChild !== prev) node.lastChild.remove()
+  while (next.firstChild !== updated) node.insertBefore(next.firstChild, prev)
+  updated.remove()
+  node.append(...Array.from(next.childNodes))
+  decorate(prev, done)
+  if (done && page === 'chat') {
+    const stopButton = $('.dock .primary')
+    if (stopButton)
+      stopButton.outerHTML = ib(
+        'mic',
+        () => Watch.record(true),
+        '录音',
+        'primary',
+      )
+  }
+  el.scrollTop = y
   if (stick) scrollEnd()
 }
+let hideTools, hideProgress
+function showTools() {
+  const controls = $('.reader-tools')
+  if (!controls) return
+  controls.hidden = !controls.hidden
+  clearTimeout(hideTools)
+  hideTools = setTimeout(() => (controls.hidden = true), 4500)
+}
+function readerControls() {
+  const change = (key, step) => {
+    const el = $('.chat')
+    const anchor = readingAnchor(el)
+    prefs[key] = ((prefs[key] ?? 1) + step + 3) % 3
+    savePrefs()
+    layoutReader(el)
+    fitMath(el)
+    restoreAnchor(el, anchor)
+    const buttons = document.querySelectorAll(
+      '.reader-tools > div:last-child button',
+    )
+    buttons[0].textContent = '字 ' + ['小', '中', '大'][prefs.size]
+    buttons[1].textContent = ['紧凑', '标准', '舒适'][prefs.density ?? 1]
+    for (const b of buttons) b.setAttribute('aria-label', b.textContent)
+    clearTimeout(hideTools)
+    hideTools = setTimeout(() => {
+      const controls = $('.reader-tools')
+      if (controls) controls.hidden = true
+    }, 4500)
+  }
+  return (
+    '<svg class="progress" viewBox="0 0 100 100"><path d="M93.3 25 A50 50 0 0 1 93.3 75" pathLength="100"/></svg>' +
+    '<div class="reader-tools" hidden><div>' +
+    btn('顶部', () => {
+      $('.chat').scrollTop = 0
+      showTools()
+    }) +
+    btn('退出', back) +
+    btn('底部', () => {
+      scrollEnd()
+      showTools()
+    }) +
+    '</div><div>' +
+    btn('字 ' + ['小', '中', '大'][prefs.size], () => change('size', 1)) +
+    btn(['紧凑', '标准', '舒适'][prefs.density ?? 1], () =>
+      change('density', 1),
+    ) +
+    '</div></div>'
+  )
+}
+function readingAnchor(box) {
+  const ref = box.getBoundingClientRect().top + box.clientHeight * 0.42
+  const blocks = box.querySelectorAll('.bubble,.prose > *')
+  for (let i = 0; i < blocks.length; i++) {
+    const r = blocks[i].getBoundingClientRect()
+    if (r.bottom > ref) return [i, (ref - r.top) / Math.max(1, r.height)]
+  }
+}
+function restoreAnchor(box, anchor) {
+  if (!anchor) return
+  const block = box.querySelectorAll('.bubble,.prose > *')[anchor[0]]
+  if (!block) return
+  const r = block.getBoundingClientRect()
+  box.scrollTop +=
+    r.top +
+    r.height * anchor[1] -
+    box.getBoundingClientRect().top -
+    box.clientHeight * 0.42
+  position = box.scrollTop
+}
+function layoutReader(el) {
+  const diameter = Math.min(face.clientWidth, face.clientHeight)
+  const radius = diameter * 0.48
+  const half = Math.round(diameter * (page === 'read' ? 0.402 : 0.386))
+  const inset = diameter / 2 - Math.sqrt(radius * radius - half * half)
+  el.style.width = 2 * half + 'px'
+  el.style.fontSize =
+    Math.round(diameter * [0.049, 0.055, 0.064][prefs.size]) + 'px'
+  if (page === 'read') el.style.padding = Math.ceil(inset) + 'px 0'
+  el.style.setProperty('--leading', [1.4, 1.51, 1.62][prefs.density ?? 1])
+}
+function mountChat() {
+  const el = $('.chat'),
+    current = thread
+  layoutReader(el)
+  decorate(el)
+  el.scrollTop = position
+  const progress = $('.progress')
+  el.onscroll = () => {
+    if (!el.isConnected) return
+    position = current.pos = el.scrollTop
+    const max = el.scrollHeight - el.clientHeight
+    follow = max - position < 28
+    if (progress) {
+      progress.style.opacity = '1'
+      progress.firstChild.style.strokeDashoffset = String(
+        (-78 * position) / Math.max(1, max),
+      )
+      clearTimeout(hideProgress)
+      hideProgress = setTimeout(() => (progress.style.opacity = '0'), 950)
+    }
+  }
+  document.fonts.ready.then(() => {
+    if (!el.isConnected) return
+    if (el.querySelector('.katex')) fitMath(el)
+    if (follow && running?.t === current) scrollEnd()
+    else el.scrollTop = position
+  })
+}
+
 let touch,
   held = false,
   holdTimer
@@ -201,27 +299,34 @@ face.addEventListener('click', (e) => {
   if (!article) return
   if (target.closest('a')) {
     e.preventDefault()
+    if (!target.closest('a[href]')) return
     Watch.copy(target.closest('a').href)
     notice('已复制链接')
     return
   }
-  let item = target.closest('pre,table,.katex-display,.katex,img')
+  let item = target.closest('pre,table,.equation,.inline-eq,img')
   if (item) {
-    expanded = item.outerHTML
+    const copy = item.cloneNode(true)
+    copy.classList.remove('pan-more')
+    expanded = copy.outerHTML
     zoom = 1
     go('zoom')
     return
   }
   if (target.closest('.status,.bubble')) openMessage(+article.dataset.msg)
   else if (page === 'chat') go('read')
-  else back()
+  else showTools()
 })
 face.addEventListener('contextmenu', (e) => {
   if (!e.target.closest('textarea,input')) e.preventDefault()
 })
 face.onpointerdown = (e) => {
   held = false
-  touch = [e.clientX, e.clientY]
+  touch = [
+    e.clientX,
+    e.clientY,
+    e.target.closest('table,pre,.equation,.inline-eq,.big'),
+  ]
   let a = e.target.closest('[data-msg]')
   if (a)
     holdTimer = setTimeout(() => {
@@ -241,7 +346,8 @@ face.onpointerup = (e) => {
   clearTimeout(holdTimer)
   if (
     touch &&
-    touch[0] < 76 &&
+    !touch[2] &&
+    touch[0] < face.clientWidth * 0.16 &&
     e.clientX - touch[0] > 75 &&
     Math.abs(e.clientY - touch[1]) < 60
   ) {

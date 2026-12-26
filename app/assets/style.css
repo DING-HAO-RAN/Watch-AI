@@ -160,17 +160,6 @@ small {
 .answer {
   margin-bottom: 22px;
 }
-.math {
-  font: italic 29px Georgia;
-  text-align: center;
-  color: var(--blue);
-  padding: 10px;
-}
-.read {
-  height: 292px;
-  margin: 50px auto 0;
-  width: 344px;
-}
 .ring {
   width: 244px;
   height: 244px;
@@ -277,10 +266,6 @@ textarea {
 .chat {
   width: 354px;
   padding-top: 10px;
-}
-.read {
-  width: 324px;
-  height: 277px;
 }
 .bottom {
   bottom: 35px;

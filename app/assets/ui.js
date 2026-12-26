@@ -120,7 +120,10 @@ const date = (t) =>
 const num = (n) => (n == null ? '—' : n.toLocaleString('en-US'))
 function scrollList(d) {
   let el = $('.list') || $('.big')
-  if (el) el.scrollTop += d
+  if (el) {
+    if (d < 0 && el.matches('.chat')) follow = false
+    el.scrollTop += Math.sign(d) * Math.min(Math.abs(d), el.clientHeight * 0.78)
+  }
 }
 function scrollEnd() {
   let el = $('.chat')
@@ -141,9 +144,12 @@ function go(p) {
     thread.pos = position
     save()
   }
+  const anchor =
+    page === 'chat' && p === 'read' ? readingAnchor($('.chat')) : null
   if (page !== p) stack.push(page)
   page = p
   render()
+  if (anchor) restoreAnchor($('.chat'), anchor)
 }
 function tab(p) {
   stack = []
@@ -151,8 +157,12 @@ function tab(p) {
   render()
 }
 function back() {
+  const anchor = page === 'read' ? readingAnchor($('.chat')) : null
   if (page === 'login') authTask = ''
-  if (page === 'read') position = $('.chat').scrollTop
+  if (page === 'read' || page === 'chat') {
+    thread.pos = position = $('.chat').scrollTop
+    save()
+  }
   if (page === 'voice' && recording) {
     Watch.record(false)
     return
@@ -163,6 +173,11 @@ function back() {
   } else if (page === 'new') Watch.close()
   else if (page === 'chat') tab('home')
   else tab(thread.messages.length ? 'chat' : 'new')
+  if (anchor && page === 'chat') {
+    restoreAnchor($('.chat'), anchor)
+    thread.pos = position
+    save()
+  }
 }
 function createChat(temp = false) {
   if (running) return notice('请先停止当前回答')
@@ -201,7 +216,12 @@ function jumpTo(i, j) {
   tab('read')
   let el = $('[data-msg="' + i + '"]')
   if (j != null) el = el.querySelectorAll('h1,h2,h3,h4,h5,h6')[j] || el
-  $('.chat').scrollTop = el.offsetTop - $('.chat').offsetTop - 12
+  const box = $('.chat')
+  box.scrollTop =
+    el.getBoundingClientRect().top -
+    box.getBoundingClientRect().top +
+    box.scrollTop -
+    parseFloat(getComputedStyle(box).paddingTop)
 }
 function openMessage(i) {
   selectedMsg = i
@@ -334,13 +354,14 @@ function render() {
         row('back', '退出应用', () => Watch.close()),
     )
   if (p === 'chat' || p === 'read') {
+    if (p === 'read') s = ''
     s += list(
       thread.messages.map(messageHTML).join(''),
       'chat ' +
         (p === 'read' ? 'read ' : '') +
         ['compact', '', 'large'][prefs.size],
     )
-    if (p === 'read') s += bottom('退出阅读', back)
+    if (p === 'read') s += readerControls()
   }
   if (chat)
     s +=
@@ -632,7 +653,9 @@ function render() {
       btn(
         '复制',
         () => {
-          Watch.copy($('.big').innerText)
+          Watch.copy(
+            $('.big [data-source]')?.dataset.source || $('.big').innerText,
+          )
           notice('已复制')
         },
         'pill',
@@ -643,16 +666,9 @@ function render() {
     s += providerUI(p)
   if (['stats', 'detail', 'usage', 'requests', 'price'].includes(p))
     s += statsUI(p)
+  face.classList.toggle('reading', p === 'read')
   face.innerHTML = s
-  if (p === 'chat' || p === 'read') {
-    let el = $('.chat')
-    el.scrollTop = position
-    el.onscroll = () => {
-      position = el.scrollTop
-      follow = el.scrollHeight - el.scrollTop - el.clientHeight < 35
-    }
-    decorate()
-  }
+  if (p === 'chat' || p === 'read') mountChat()
   if (typeof Watch.edit === 'function')
     for (const el of face.querySelectorAll('input,textarea')) {
       el.readOnly = true
@@ -788,7 +804,7 @@ function settingsUI() {
           savePrefs()
           render()
         },
-        ['紧凑', '标准', '舒适'][prefs.size],
+        ['小', '中', '大'][prefs.size],
       ) +
       row(
         'history',

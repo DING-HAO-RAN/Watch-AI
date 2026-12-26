@@ -43,7 +43,7 @@ button:active {
   filter: brightness(1.45);
   transform: scale(0.96);
 }
-svg {
+button svg, .wave, .row > svg {
   width: 1.22em;
   height: 1.22em;
   flex: none;
@@ -204,11 +204,6 @@ textarea#question {
   width: 352px;
   line-height: 1.48;
 }
-.chat.read {
-  margin: 48px auto 0;
-  width: 340px;
-  height: 280px;
-}
 .answer {
   margin: 12px 0 21px;
 }
@@ -240,8 +235,7 @@ textarea#question {
   color: var(--blue);
 }
 .answer pre,
-.answer table,
-.katex-display {
+.answer table {
   display: block;
   overflow: auto;
   font-size: 0.86em;
@@ -302,7 +296,7 @@ textarea#question {
 .big > * {
   transform-origin: 0 0;
 }
-.big svg,
+.big .diagram svg,
 .big img {
   width: 340px;
   height: auto;

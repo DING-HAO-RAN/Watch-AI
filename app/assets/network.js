@@ -312,7 +312,7 @@ async function send() {
       save(t)
       written = now
     }
-    if (now - paint > 110) {
+    if (now - paint > Math.min(650, 145 + state.text.length / 25)) {
       paint = now
       refreshMessage(t)
     }

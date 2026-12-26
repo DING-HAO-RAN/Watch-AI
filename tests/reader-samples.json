@@ -1,0 +1,7 @@
+[
+  "## 向量与几何\n\n四边形 ABCD 中，设 $M$ 为边 $AB$ 的中点，则\n\n$$\\overrightarrow{OM}=\\frac{\\overrightarrow{OA}+\\overrightarrow{OB}}{2}$$\n\n由三角形法则可得结论。",
+  "## 化学平衡\n\n升高温度，平衡向吸热方向移动。\n\n$$\\ce{N2 + 3H2 <=> 2NH3}$$\n\n离子反应 $\\ce{Ag+ + Cl- -> AgCl v}$",
+  "## 圆锥曲线\n\n焦距为 $2c$，其中 $a>b>0$。\n\n\\[\\frac{x^2}{a^2}+\\frac{y^2}{b^2}=1\\]\n\n半焦距为 \\(c=\\sqrt{a^2-b^2}\\)。",
+  "## 洛伦兹力\n\n粒子垂直进入匀强磁场。\n\n$$\\vec F=q\\vec v\\times\\vec B,\\quad r=\\frac{mv}{|q|B},\\quad T=\\frac{2\\pi m}{|q|B},\\quad E_k=\\frac{mv^2}{2}$$\n\n磁场力不做功。",
+  "## 英语词汇\n\n|单词|含义|示例|\n|:--|:--|:--|\n|derive|推导|derive a formula from first principles|\n|charge|电荷|positive charge|\n\n> 注意语境。"
+]

@@ -414,6 +414,7 @@ for (const kind of Object.keys(P.presets)) {
       }),
       ['你好', '', '', ''],
     )
+    await require('./reader.cjs')(p)
     assert.deepEqual(errors, [])
     console.log('PASS')
   } finally {

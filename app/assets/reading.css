@@ -1,0 +1,288 @@
+.chat {
+  color: #e5ebf2;
+  font: 400 26px / var(--leading, 1.51) sans-serif;
+  line-break: strict;
+  word-break: normal;
+  overflow-wrap: break-word;
+  touch-action: auto;
+  overflow-anchor: none;
+}
+
+.chat.read {
+  height: 100%;
+  margin: 0 auto;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  -webkit-mask-image: linear-gradient(
+    transparent 16%,
+    black 24%,
+    black 76%,
+    transparent 84%
+  );
+  mask-image: linear-gradient(
+    transparent 16%,
+    black 24%,
+    black 76%,
+    transparent 84%
+  );
+}
+.read .answer {
+  margin: 0 0 0.8em;
+}
+.read .answer:last-child {
+  margin-bottom: 0;
+}
+.prose > :first-child {
+  margin-top: 0;
+}
+.prose p,
+.prose ol,
+.prose ul,
+.prose blockquote,
+.prose pre {
+  margin: 0.52em 0;
+}
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4,
+.prose h5,
+.prose h6 {
+  line-height: 1.3;
+  font-weight: 600;
+  color: #f5f8ff;
+  margin: 0.8em 0 0.38em;
+}
+.prose h1 {
+  font-size: 1.31em;
+}
+.prose h2 {
+  font-size: 1.2em;
+}
+.prose h3 {
+  font-size: 1.12em;
+}
+.prose h4 {
+  font-size: 1.04em;
+}
+.prose h5 {
+  font-size: 1em;
+}
+.prose h6 {
+  font-size: 0.95em;
+  color: #b3c8dd;
+}
+.prose strong {
+  color: #f7faff;
+  font-weight: 600;
+}
+.prose li + li {
+  margin-top: 0.23em;
+}
+.prose li ul,
+.prose li ol {
+  margin: 0.2em 0;
+  padding-left: 1.05em;
+}
+.prose blockquote {
+  border-left: 3px solid #7198be;
+  padding-left: 0.5em;
+  margin-left: 0;
+  color: #bccddd;
+}
+.prose hr {
+  border: 0;
+  border-top: 1px solid #354150;
+  margin: 0.75em 0;
+}
+.prose input[type='checkbox'] {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin: 0 0.3em 0 0;
+}
+.prose a {
+  overflow-wrap: anywhere;
+}
+.prose code {
+  font-size: 0.9em;
+}
+.prose pre,
+.prose table,
+.equation,
+.wide-eq {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  touch-action: auto;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+.prose pre {
+  padding: 0.5em;
+  border-radius: 0.45em;
+  font-size: 0.94em;
+}
+.prose pre code.hljs {
+  padding: 0;
+  overflow: visible;
+  background: none;
+}
+.prose table {
+  font-size: 0.9em;
+  margin: 0.65em 0;
+}
+.prose th,
+.prose td {
+  padding: 0.28em 0.48em;
+  min-width: 4em;
+  border: 0;
+  border-bottom: 1px solid #333c46;
+}
+.prose th {
+  color: #bdcfe2;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.prose td {
+  width: max-content;
+}
+.inline-eq {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.equation,
+.wide-eq {
+  padding: 0.18em 0;
+  margin: 0.24em auto;
+  line-height: 1.25;
+}
+.equation .katex-display,
+.wide-eq .katex,
+.big .katex-display {
+  width: max-content;
+  margin: 0 auto;
+}
+.wide-eq .katex {
+  display: block;
+}
+.katex,
+.katex * {
+  box-sizing: content-box;
+  letter-spacing: normal;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+.katex {
+  font-size: 1.05em !important;
+}
+.katex .base {
+  white-space: nowrap;
+}
+.tex-source {
+  color: #ebc596;
+  font: 0.88em/1.5 monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.big {
+  width: 76%;
+  height: 52%;
+  margin: 0 auto;
+  touch-action: auto;
+}
+.big .equation,
+.big .inline-eq {
+  display: block;
+  max-width: none;
+  width: max-content;
+  font-size: 1em !important;
+  overflow: visible;
+  margin: 0.3em auto;
+}
+.big table {
+  width: max-content;
+}
+.progress {
+  position: absolute;
+  top: 2%;
+  left: 2%;
+  width: 96%;
+  height: 96%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.24s;
+}
+.progress path {
+  fill: none;
+  stroke: #9dc8f0;
+  stroke-width: 0.85;
+  stroke-linecap: round;
+  stroke-dasharray: 22 100;
+}
+.reader-tools {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.reader-tools > div {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+}
+.reader-tools > div:first-child {
+  top: 10%;
+}
+.reader-tools > div:last-child {
+  bottom: 10%;
+}
+.reader-tools button {
+  pointer-events: auto;
+  background: #1a2532;
+  color: #c9e4ff;
+  border-radius: 2em;
+  margin: 0 4px;
+  padding: 0 16px;
+  height: 54px;
+  font-size: 21px;
+}
+.reader-tools button:active {
+  background: #315178;
+}
+
+#face.reading {
+  width: 100vmin;
+  height: 100vmin;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  margin: auto;
+}
+.pan-more {
+  border-right: 3px solid #7f9fbe;
+  -webkit-mask-image: linear-gradient(90deg, black 92%, #0006 99%, black);
+}
+.big > div {
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  min-width: 100%;
+}
+.big > div > * {
+  flex: none;
+}
+.read .prose > :first-child {
+  margin-top: 0;
+}
