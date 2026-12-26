@@ -5,3 +5,4 @@
 - DSH 导入只读电脑账号库，禁止共用或消耗电脑的刷新令牌。测试续期使用模拟响应。
 - 协议返回的缓存和推理字段可能已计入输入或输出。同一模型调用内合并流式用量快照，跨调用才求和。修改计量后用 tests/watch.cjs 检查重复计数和未知值。
 - 手表输入由 WatchEditor 接收输入法的组合文字。WebView 仅在确认后回填最终值，包括空串。
+- 在 Windows 上用 jar 写入 APK 的 assets，避免 aapt2 把字体目录打成反斜杠路径。改动字体打包后用真机验证 KaTeX_Main 与 KaTeX_Math 加载状态，页面出现公式节点不足以证明字体可用。样题见 tests/reader-samples.json。
