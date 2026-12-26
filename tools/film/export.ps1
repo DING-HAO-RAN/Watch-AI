@@ -1,3 +1,2 @@
-$font = ($env:WINDIR.Replace('\','/').Replace(':','\:')) + '/Fonts/msyh.ttc'
-$note = "drawtext=fontfile='$font':text='麦克风需接入语音转写服务':fontcolor=0xacc7e0:fontsize=32:x=1026:y=845:enable='between(t,45,49.7)'"
-ffmpeg -y -loglevel error -i .build/film.mp4 -i .build/mix.wav -vf $note -c:v libx264 -preset veryfast -crf 16 -c:a aac -b:a 256k -movflags +faststart dist/WatchAI.mp4
+$audio = if (Test-Path .build/mix.wav) { '.build/mix.wav' } else { 'dist/WatchAI.mp4' }
+ffmpeg -y -loglevel error -i .build/film.mp4 -i $audio -i .build/foley.wav -filter_complex '[1:a][2:a]amix=inputs=2:normalize=0,alimiter=limit=0.91:level=false:latency=true[a]' -map 0:v -map '[a]' -c:v copy -c:a aac -b:a 256k -movflags +faststart dist/WatchAI-Motion.mp4
