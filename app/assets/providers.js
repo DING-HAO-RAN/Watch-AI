@@ -398,7 +398,7 @@ function providerUI(p) {
         field('timeout', '超时秒数', x.timeout || 120, 'number') +
         field(
           'prices',
-          '每百万 Token 元价 · 命中,未命中,输出',
+          '留空自动估价 · 元/百万 · 命中,未命中,输出',
           x.prices?.join(','),
         ) +
         field('voice', '语音转写模型 ID', x.voice) +

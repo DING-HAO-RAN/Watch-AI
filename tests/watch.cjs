@@ -168,7 +168,45 @@ for (const kind of Object.keys(P.presets)) {
     })
     await click('.bar button')
     await text('用量统计')
+    assert.deepEqual(
+      await p.evaluate(() => {
+        const sample = {
+          time: Date.now(),
+          model: 'gpt-5-codex',
+          input: 1000000,
+          out: 0,
+          credit: 12.75,
+        }
+        write('use.sample', sample)
+        render()
+        return [
+          usageRecord('use.sample').cost === 1.25 * usdCny,
+          estimate({ ...sample, hit: 1000000 }) === 0.125 * usdCny,
+          estimate(sample, { prices: [1, 2, 3] }),
+          estimate({ ...sample, model: 'unknown' }),
+          estimate({
+            ...sample,
+            model: 'deepseek-flash',
+            time: Date.UTC(2026, 11, 21, 2),
+          }),
+          estimate({
+            ...sample,
+            model: 'deepseek-flash',
+            time: Date.UTC(2026, 11, 20, 2),
+          }),
+          estimate({ ...sample, model: 'auto', raw: { actualModel: 'hy3' } }) >
+            0,
+        ]
+      }),
+      [true, true, 2, null, 2, 1, true],
+    )
+    assert.match(await p.innerText('.ring .credits'), /12.75/)
+    assert.match(await p.innerText('.ring .estimate'), /¥/)
     await shot('stats')
+    await p.evaluate(() => {
+      write('use.sample', null)
+      render()
+    })
     assert.match(await p.innerText('.ring'), /100/)
     await click('.ring')
     await text('每次请求')

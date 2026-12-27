@@ -10,7 +10,7 @@ function usageRows() {
   ][period]
   const end = period === 1 ? +today : Infinity
   return keys('use.')
-    .map((k) => read(k))
+    .map(usageRecord)
     .filter(
       (x) =>
         x.time >= from &&
@@ -49,6 +49,11 @@ function creditLine(rows) {
     (known ? Number(sum.toFixed(8)) + (missing ? '+' : '') : '—')
   )
 }
+function yuan(value) {
+  if (value == null) return '—'
+  if (value > 0 && value < 0.00001) return '<¥0.00001'
+  return '¥' + Number(value.toFixed(value < 0.01 ? 5 : 4))
+}
 function statsUI(p) {
   const labels = {
     input: '输入',
@@ -65,7 +70,7 @@ function statsUI(p) {
     esc(b) +
     '</div>'
   if (p === 'usage') {
-    let r = read('use.' + recordId)
+    let r = usageRecord('use.' + recordId)
     return list(
       !r
         ? note('无用量记录')
@@ -88,7 +93,7 @@ function statsUI(p) {
                 ? ((1000 * r.out) / (r.ms - r.first)).toFixed(1) + ' t/s'
                 : '—',
             ) +
-            pair('预估费用', r.cost == null ? '—' : '¥' + r.cost.toFixed(5)) +
+            pair('预估费用', yuan(r.cost)) +
             note(JSON.stringify(r.rounds || r.raw, null, 2)),
     )
   }
@@ -99,7 +104,9 @@ function statsUI(p) {
   const total = sum('total'),
     lit = (k) =>
       rows.some((r) => r[k] != null) ? num(sum(k)) + (full(k) ? '' : '+') : '—',
-    money = full('cost') ? '¥' + sum('cost').toFixed(4) : '—'
+    priced = rows.filter((r) => r.cost != null).length,
+    money = priced ? yuan(sum('cost')) + (full('cost') ? '' : '+') : '—',
+    credits = creditLine(rows)
   if (p === 'stats') {
     let a = (100 * sum('hit')) / (total || 1),
       b = (100 * (sum('hit') + sum('miss'))) / (total || 1),
@@ -138,7 +145,15 @@ function statsUI(p) {
       (known.length || !rows.length ? num(total) : '—') +
       '<small>' +
       (!full('total') ? '已知用量' : 'Tokens') +
-      ' ›</small></div></button><div class="legend">' +
+      ' ›</small><span class="estimate">预估 ' +
+      esc(money) +
+      '</span>' +
+      (credits
+        ? '<span class="credits">' +
+          esc(credits.replace('WorkBuddy ', 'WB ')) +
+          '</span>'
+        : '') +
+      '</div></button><div class="legend">' +
       ['hit', 'miss', 'out']
         .map(
           (k, i) =>
@@ -151,8 +166,7 @@ function statsUI(p) {
             '</b></span>',
         )
         .join('') +
-      '</div>' +
-      (creditLine(rows) ? note(creditLine(rows)) : '')
+      '</div>'
     )
   }
   if (p === 'requests')
@@ -229,7 +243,7 @@ function statsUI(p) {
       filter === thread.id ? '当前会话' : filter,
     ) +
       route('requests', '每次请求', 'history') +
-      (creditLine(rows) ? note(creditLine(rows)) : '') +
+      (credits ? note(credits) : '') +
       route('price', '趋势与模型', 'stats') +
       Object.keys(labels)
         .map((k) => pair(labels[k], lit(k)))
@@ -241,6 +255,9 @@ function statsUI(p) {
           : '—',
       ) +
       pair('预估费用', money) +
+      (priced < rows.length
+        ? pair('未计入估价', rows.length - priced + ' 次')
+        : '') +
       pair('请求次数', rows.length) +
       pair(
         '成功率',
@@ -250,6 +267,8 @@ function statsUI(p) {
           : '—',
       ) +
       pair('缺少用量', rows.length - known.length) +
-      note('＋ 表示仅统计已知部分。— 表示未返回数据或未配置价格。'),
+      note(
+        '＋ 表示仅统计已知部分。— 表示未返回用量或未匹配价格。订阅按 API 价格折算。',
+      ),
   )
 }

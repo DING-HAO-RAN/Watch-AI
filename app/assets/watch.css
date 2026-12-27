@@ -310,7 +310,16 @@ textarea#question {
 }
 .ring div {
   font-size: 36px;
+  justify-items: center;
 }
+.ring small {font-size:17px;color:var(--dim)}
+.ring .estimate,.ring .credits {
+  font: 18px/24px sans-serif;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.ring .estimate {color:var(--blue); margin-top:6px}
+.ring .credits {color:#68dfc4}
 .levels {
   margin-top: 9px;
 }

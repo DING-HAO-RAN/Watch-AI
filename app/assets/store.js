@@ -230,10 +230,67 @@ function restore(data) {
     savePrefs()
   }
 }
-function cost(u, p) {
-  if (u.total == null || !p.prices || u.input == null || u.out == null)
-    return null
-  let [a, b, c] = p.prices
-  if (u.hit == null && a !== b) return null
-  return ((u.hit || 0) * a + (u.miss ?? u.input) * b + u.out * c) / 1e6
+function modelPrices(model, input, time) {
+  let id = String(model || '').toLowerCase()
+  if (!Array.isArray(apiRates[id])) id = id.split('/').pop()
+  if (!Array.isArray(apiRates[id])) id = id.replace(/-\d{4}-?\d{2}-?\d{2}$/, '')
+  if (/^claude-/.test(id)) id = id.replace(/(\d)\.(\d)/, '$1-$2')
+  if (
+    /^deepseek-(flash|v4(?:\.1)?-flash(?:-vision-exp)?|v4-pro)(?:-\d{4})?$/.test(
+      id,
+    )
+  ) {
+    const date = new Date(time + 8 * 3600000),
+      h = date.getUTCHours()
+    const peak =
+      date.getUTCDay() % 6 !== 0 && ((h >= 9 && h < 12) || (h >= 14 && h < 18))
+    return (id.includes('pro') ? [0.15, 4.5, 13.5] : [0.02, 1, 4]).map((v) =>
+      peak ? 2 * v : v,
+    )
+  }
+  const row = apiRates[id]
+  if (!Array.isArray(row)) return null
+  let prices = row.slice(0, 4),
+    threshold = 0
+  for (const [size, ...tier] of row.slice(4)) {
+    if (input > size && size > threshold) {
+      prices = tier
+      threshold = size
+    }
+  }
+  return prices.map((v) => v * usdCny)
+}
+function estimate(record, provider) {
+  if (record.cost != null) return record.cost
+  const kind = record.kind || provider?.kind || 'chat'
+  const parts = record.rounds || [record.raw || {}]
+  let value = 0
+  for (const raw of parts) {
+    const u = record.rounds ? Protocol.usage(raw, kind) : record
+    if (u.input == null || u.out == null) return null
+    const id = record.model === 'auto' ? raw.actualModel : record.model
+    const prices = provider?.prices || modelPrices(id, u.input, record.time)
+    if (!prices) return null
+    const [cached, normal, output, write = normal] = prices
+    const hit = u.hit ?? (u.miss == null ? 0 : Math.max(0, u.input - u.miss))
+    const created =
+      kind === 'claude' ? Number(raw.cache_creation_input_tokens || 0) : 0
+    value +=
+      hit * cached +
+      Math.max(0, u.input - hit - created) * normal +
+      created * write +
+      u.out * output
+  }
+  return value / 1e6
+}
+function usageRecord(key) {
+  const r = read(key)
+  if (r && r.cost == null)
+    r.cost = estimate(
+      r,
+      providers.find((x) =>
+        r.providerId ? x.id === r.providerId : x.name === r.provider,
+      ),
+    )
+  return r
 }

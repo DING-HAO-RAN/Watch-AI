@@ -63,6 +63,8 @@ adb -s SERIAL install -r WatchAI.apk
 
 ### 查看 Token 与费用
 
+价目表随安装包离线使用。在项目根目录运行 `./tools/update-prices.ps1` 后重新构建即可刷新 [Models.dev](https://models.dev/api.json)、[LiteLLM](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json) 和 [美元汇率](https://www.exchangerate-api.com/) 快照。[DeepSeek](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) 的 Flash 和 V4 Pro 使用人民币时段价，按北京时间工作日估算，未扣除法定节假日。已记录的金额保留，缺价历史按现有价格补算。仅估算 Token，不含图片、搜索等单独收费项目。
+
 进入「用量统计」，点时间切换统计范围，点圆环查看明细。多轮搜索产生的模型调用按回答汇总，单条详情保留各轮原始用量。
 
 | 显示项 | 如何理解 |
@@ -70,7 +72,7 @@ adb -s SERIAL install -r WatchAI.apk
 | 缓存命中、未命中 | 输入 Token 的两部分。服务商未提供缓存数据时，不会把它当作零命中。 |
 | 输出、其中推理 | 已含在输出中的推理 Token 不再重复计入总量。 |
 | 数字后的 `+`、`—` | 前者表示只统计了已知部分，后者表示没有数据或未配置价格。 |
-| 预估费用 | 在服务商设置中依次填写缓存命中、未命中、输出每百万 Token 的人民币价格。不同价格的模型可分开配置。估算不含阶梯费率和订阅额度。 |
+| 预估费用 | 按模型 ID 自动匹配内置 API 价，订阅按同名 API 折算，积分单列。服务商手填价优先，按命中、未命中、输出填写每百万 Token 的人民币价。缺缓存明细按普通输入估算。＋ 表示只计入已知费用。 |
 
 ## 配置服务商
 

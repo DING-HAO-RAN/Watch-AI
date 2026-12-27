@@ -327,6 +327,11 @@ async function send() {
     if (p.kind === 'work' && Number(d.code) === 12153)
       throw Error('HTTP 401 会话已失效')
     Protocol.parse(d, state, p.kind)
+    if (model === 'auto') {
+      const actual = d.data?.model || d.model || d.response?.model
+      if (typeof actual === 'string' && actual !== 'auto')
+        state.raw.actualModel = actual
+    }
     let now = Date.now()
     if (!first && (state.text || state.think)) first = now - start
     m.content = state.text
@@ -438,16 +443,16 @@ async function send() {
       id,
       time: start,
       model,
+      kind: p.kind,
+      providerId: p.id,
       provider: p.name,
       session: t.id,
       first,
       ms: Date.now() - start,
       ...(rounds.length ? { rounds, partial } : { raw: state.raw }),
       ok: !m.error,
-      cost: partial.some((k) => ['hit', 'miss', 'input', 'out'].includes(k))
-        ? null
-        : cost(u, p),
     }
+    record.cost = estimate(record, p)
     write('use.' + id, record)
     running = null
     save(t)
@@ -455,7 +460,7 @@ async function send() {
     if (prefs.budget && record.cost != null) {
       const today = new Date().setHours(0, 0, 0, 0)
       let spent = keys('use.')
-        .map((k) => read(k))
+        .map(usageRecord)
         .filter((x) => x.time >= today)
         .reduce((v, x) => v + (x.cost || 0), 0)
       if (spent >= prefs.budget) notice('今日预估费用已达 ¥' + spent.toFixed(3))
