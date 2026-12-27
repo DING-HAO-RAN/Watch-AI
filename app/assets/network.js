@@ -276,6 +276,8 @@ async function send() {
   }
   let sys = promptFor(t),
     level = effort()
+  const draw = p.kind === 'codex' && t.draw
+  delete t.draw
   t.messages.push({
     role: 'user',
     content: question || '请分析附件',
@@ -287,6 +289,7 @@ async function send() {
   t.time = Date.now()
   const id = Protocol.uuid(),
     m = { role: 'assistant', content: '', think: '', model, id, pending: true }
+  if (draw) m.progress = '正在生成图片…'
   t.messages.push(m)
   const job = (running = { id, t }),
     rounds = [],
@@ -299,8 +302,28 @@ async function send() {
   tab('chat')
   follow = true
   scrollEnd()
+  const images = new Set()
   function onData(d) {
     if (p.kind === 'codex') Search.collect(m, d)
+    if (draw) {
+      const items =
+        d.type === 'response.output_item.done'
+          ? [d.item]
+          : d.response?.output || []
+      for (const item of items) {
+        if (item?.type !== 'image_generation_call' || !item.result) continue
+        const key = item.id || item.result.slice(-128)
+        if (images.has(key)) continue
+        const mime = item.result.startsWith('/9j/')
+          ? 'jpeg'
+          : item.result.startsWith('UklGR')
+            ? 'webp'
+            : 'png'
+        if (!m.files) m.files = []
+        m.files.push(storeFile('data:image/' + mime + ';base64,' + item.result))
+        images.add(key)
+      }
+    }
     if (p.kind === 'work' && Number(d.code) === 12153)
       throw Error('HTTP 401 会话已失效')
     Protocol.parse(d, state, p.kind)
@@ -322,7 +345,7 @@ async function send() {
       await renew(p)
     if (p.expires && p.expires < Date.now() && !p.refresh)
       throw Error('授权已到期，请在服务商中独立登录')
-    m.search = Search.current(p, t)
+    m.search = draw ? 'off' : Search.current(p, t)
     const engine = Search.engine(p)
     let references = ''
     const requestHistory = historyFor(t)
@@ -346,6 +369,13 @@ async function send() {
       }
       const req = Protocol.build(p, model, sys, messages, level, t.id)
       if (m.search !== 'off') engine?.apply?.(req, m.search)
+      if (draw) {
+        const body = JSON.parse(req.body)
+        body.tools = [{ type: 'image_generation' }]
+        body.tool_choice = 'required'
+        req.body = JSON.stringify(body)
+        req.timeout = Math.max(300, req.timeout)
+      }
       await request(req, onData, id)
     }
     if (job.stopped) throw Error('已停止')
@@ -368,7 +398,9 @@ async function send() {
       await renew(p)
       if (!job.stopped) await run()
     }
-    if (!state.text && !state.think)
+    if (draw && !images.size)
+      throw Error('未收到图片，请检查当前模型是否支持生图')
+    if (!state.text && !state.think && !images.size)
       throw Error('未收到回答，请检查模型和接口类型')
   } catch (e) {
     const unreachable =
@@ -384,7 +416,7 @@ async function send() {
       .split(p.key || '\u0000')
       .join('***')
       .slice(0, 300)
-    m.failed = !m.content
+    m.failed = !m.content && !images.size
   } finally {
     m.pending = false
     delete m.progress

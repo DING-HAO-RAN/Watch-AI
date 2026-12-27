@@ -46,6 +46,11 @@ function messageHTML(m, i) {
   const files = (m.files || [])
     .map((id) => {
       const f = loadFile(id)
+      if (
+        m.role === 'assistant' &&
+        /^data:image\/(jpeg|png|webp);base64,/.test(f)
+      )
+        return '<img data-generated="true" alt="生成图片" src="' + esc(f) + '">'
       return f.startsWith('data:image/jpeg;base64,')
         ? '<img src="' + esc(f) + '">'
         : '<small>PDF 文档</small>'
@@ -81,6 +86,7 @@ function messageHTML(m, i) {
     (m.error || (m.pending && !pending)
       ? '<div class="danger">' + esc(m.error || '生成已中断') + '</div>'
       : '') +
+    files +
     Search.citations(m) +
     '<div class="status">' +
     esc(m.model) +
@@ -343,6 +349,7 @@ face.addEventListener('click', (e) => {
   if (item) {
     const copy = item.cloneNode(true)
     copy.classList.remove('pan-more')
+    generatedPreview = item.matches('img[data-generated]')
     expanded = copy.outerHTML
     zoom = 1
     go('zoom')

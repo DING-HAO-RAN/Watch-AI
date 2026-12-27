@@ -356,7 +356,7 @@ for (const kind of Object.keys(P.presets)) {
           emit({
             data: {
               usage: {
-                credit: round===1?0:0.25,
+                credit: round === 1 ? 0 : 0.25,
                 prompt_tokens: '20',
                 completion_tokens: 4,
                 ...(round === 1
@@ -419,6 +419,69 @@ for (const kind of Object.keys(P.presets)) {
         return [before, el.value, thread.draft, read('draft').draft]
       }),
       ['你好', '', '', ''],
+    )
+    await p.evaluate(() => {
+      const c = makeProvider('codex'),
+        w = makeProvider('work')
+      c.models = ['shared', 'drawing']
+      w.models = ['shared']
+      c.key = w.key = 'mock'
+      providers.splice(0, providers.length, c, w)
+      selectModel(c, 'drawing')
+      Watch.request = (id, json) => {
+        const req = JSON.parse(json)
+        const emit = (d) => receive(id, JSON.stringify(d))
+        if (req.url.endsWith('/v3/config'))
+          emit({
+            data: { models: [{ id: 'shared', credits: 'x0.05 credits' }] },
+          })
+        else {
+          const body = JSON.parse(req.body)
+          window.toolTypes = body.tools?.map((t) => t.type) || []
+          if (toolTypes.includes('image_generation')) {
+            const item = {
+              type: 'image_generation_call',
+              id: 'one',
+              result:
+                'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',
+            }
+            emit({ type: 'response.output_item.done', item })
+            emit({ type: 'response.completed', response: { output: [item] } })
+          } else emit({ type: 'response.output_text.delta', delta: 'ok' })
+        }
+        receive(id, '')
+      }
+      Watch.saveImage = (src) => (window.saved = src)
+      createChat()
+      prefs.grouping = 1
+      go('models')
+    })
+    await click('.list button:has-text("shared")')
+    assert.match(await p.innerText('.list'), /0.05×/)
+    await p.evaluate(() => {
+      back()
+      back()
+      prefs.grouping = 2
+      go('models')
+    })
+    await click('.list button:has-text("Codex")')
+    await click('.list button:has-text("drawing")')
+    await click('.dock button')
+    await click('.list button:has-text("本次生图")')
+    await p.evaluate(() => finishEdit(editToken, 'draw'))
+    await text('发送')
+    await click('img[data-generated]')
+    await text('保存')
+    assert.match(await p.evaluate(() => window.saved), /^data:image\/png/)
+    assert.deepEqual(
+      await p.evaluate(async () => {
+        back()
+        const count = thread.messages.at(-1).files.length
+        thread.draft = 'continue'
+        await send()
+        return [count, toolTypes.includes('image_generation')]
+      }),
+      [1, false],
     )
     await require('./reader.cjs')(p)
     assert.deepEqual(errors, [])

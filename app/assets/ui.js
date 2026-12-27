@@ -54,6 +54,7 @@ let page = 'new',
   position = 0,
   selectedMsg = 0,
   recordId = '',
+  generatedPreview = false,
   expanded = '',
   zoom = 1,
   editField,
@@ -159,6 +160,7 @@ function tab(p) {
   render()
 }
 function back() {
+  if (page === 'zoom') expanded = ''
   const anchor = page === 'read' ? readingAnchor($('.chat')) : null
   if (page === 'login') authTask = ''
   if (page === 'read' || page === 'chat') {
@@ -404,9 +406,11 @@ function render() {
       esc(thread.draft) +
       '</textarea>' +
       btn(
-        Search.current(provider(), thread) === 'off'
-          ? '＋ 工具'
-          : '＋ ' + Search.labels[Search.current(provider(), thread)],
+        thread.draw && provider()?.kind === 'codex'
+          ? '＋ 本次生图'
+          : Search.current(provider(), thread) === 'off'
+            ? '＋ 工具'
+            : '＋ ' + Search.labels[Search.current(provider(), thread)],
         () => go('tools'),
         'pill',
       ) +
@@ -435,6 +439,20 @@ function render() {
         'search',
         Search.labels[Search.current(provider(), thread)],
       ) +
+        (provider()?.kind === 'codex'
+          ? row(
+              'new',
+              thread.draw ? '取消本次生图' : '本次生图',
+              () => {
+                thread.draw = !thread.draw
+                save()
+                back()
+                if (thread.draw && page !== 'input') go('input')
+              },
+              '仅下一次发送',
+              !!thread.draw,
+            )
+          : '') +
         row('new', '添加图片', () => pick('image', 'image/*')) +
         row('new', '文本或 PDF', () => pick('text')) +
         route('assist') +
@@ -653,8 +671,10 @@ function render() {
         'pill',
       ) +
       btn(
-        '复制',
+        generatedPreview ? '保存' : '复制',
         () => {
+          const image = $('.big img[data-generated]')
+          if (image) return Watch.saveImage(image.src)
           Watch.copy(
             $('.big [data-source]')?.dataset.source || $('.big').innerText,
           )

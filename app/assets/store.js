@@ -61,6 +61,7 @@ function provider() {
   return providers.find((p) => p.id === prefs.provider) || providers[0]
 }
 function selectModel(p, m) {
+  if (p.kind !== 'codex' && thread) delete thread.draw
   prefs.provider = p.id
   prefs.model = m
   savePrefs()
@@ -150,7 +151,9 @@ function promptFor(t) {
     prefs.roles[prefs.role]?.[1],
     t.session,
     t.once,
-    Search.instructions(provider(), t),
+    t.draw
+      ? '请使用图片生成工具生成图片。'
+      : Search.instructions(provider(), t),
   ]
     .filter(Boolean)
     .join('\n\n')
@@ -160,7 +163,10 @@ function historyFor(t) {
     .filter((m) => m.content && !m.failed)
     .slice(-prefs.context * 2 + 1)
   while (msgs.length && msgs[0].role === 'assistant') msgs.shift()
-  return msgs.map((m) => ({ ...m, files: (m.files || []).map(loadFile) }))
+  return msgs.map((m) => ({
+    ...m,
+    files: m.role === 'assistant' ? [] : (m.files || []).map(loadFile),
+  }))
 }
 function storeFile(data) {
   const id = Protocol.uuid()

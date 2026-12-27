@@ -8,6 +8,7 @@ import android.database.sqlite.*;
 import android.content.*;
 import android.graphics.*;
 import android.net.Uri;
+import android.provider.MediaStore;
 import android.view.*;
 import android.util.Base64;
 import android.security.keystore.*;
@@ -166,6 +167,36 @@ public class Main extends Activity {
         @JavascriptInterface public void pick(String type){runOnUiThread(()->{
             try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type),1);}
             catch(Exception e){signal("error","文件选择器不可用");}
+        });}
+        @JavascriptInterface public void saveImage(String data){pool.execute(()->{
+            ContentResolver resolver=getContentResolver();
+            Uri uri=null;
+            try{
+                int split=data.indexOf(',');
+                String prefix=data.substring(0,split);
+                if(!prefix.matches("data:image/(png|jpeg|webp);base64"))throw new IOException();
+                String mime=prefix.substring(5,prefix.indexOf(';'));
+                byte[] bytes=Base64.decode(data.substring(split+1),Base64.DEFAULT);
+                BitmapFactory.Options info=new BitmapFactory.Options();
+                info.inJustDecodeBounds=true;
+                BitmapFactory.decodeByteArray(bytes,0,bytes.length,info);
+                if(info.outWidth<=0||!mime.equals(info.outMimeType))throw new IOException();
+                ContentValues values=new ContentValues();
+                values.put(MediaStore.Images.Media.DISPLAY_NAME,"WatchAI-"+System.currentTimeMillis()+"."+mime.substring(6));
+                values.put(MediaStore.Images.Media.MIME_TYPE,mime);
+                values.put(MediaStore.Images.Media.RELATIVE_PATH,"Pictures/WatchAI");
+                values.put(MediaStore.Images.Media.IS_PENDING,1);
+                uri=resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values);
+                if(uri==null)throw new IOException();
+                try(OutputStream out=resolver.openOutputStream(uri)){out.write(bytes);}
+                values.clear();
+                values.put(MediaStore.Images.Media.IS_PENDING,0);
+                if(resolver.update(uri,values,null,null)!=1)throw new IOException();
+                signal("notice","已保存到 Pictures/WatchAI");
+            }catch(Exception e){
+                signal("notice","图片保存失败，请检查存储空间");
+                if(uri!=null)resolver.delete(uri,null,null);
+            }
         });}
         @JavascriptInterface public void save(String name,String data){runOnUiThread(()->{
             export=data;
