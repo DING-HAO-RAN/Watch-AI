@@ -224,6 +224,35 @@ async function testProvider() {
   $('#models').value = models.join(',')
   notice('已读取 ' + models.length + ' 个模型，保存后生效')
 }
+async function refreshRates(x) {
+  if (x.kind !== 'work' || !x.key) return
+  const headers = {
+    Authorization: 'Bearer ' + x.key,
+    Accept: 'application/json',
+    'User-Agent': 'WorkBuddy/5.8.3 CLI/2.161.0',
+  }
+  if (x.uid) headers['X-User-Id'] = x.uid
+  if (x.domain) headers['X-Domain'] = x.domain
+  if (x.enterpriseId)
+    headers['X-Tenant-Id'] = headers['X-Enterprise-Id'] = x.enterpriseId
+  try {
+    const res = await request({
+      url: x.base.replace(/\/v2$/, '/v3/config'),
+      headers,
+      timeout: 12,
+    })
+    const models = res?.data?.models
+    if (!Array.isArray(models)) return
+    const rates = {}
+    for (const model of models) {
+      const match = /x\s*([0-9]*\.?[0-9]+)/i.exec(model.credits)
+      if (match) rates[model.id] = Number(match[1])
+    }
+    x.rates = rates
+    saveProviders()
+    if (page === 'models' || page === 'choices') render()
+  } catch {}
+}
 let choices
 function modelRow({ x, m }, nested = false) {
   const supplier = nested && prefs.grouping === 1
@@ -235,7 +264,11 @@ function modelRow({ x, m }, nested = false) {
       if (nested) stack.pop()
       back()
     },
-    supplier ? m : x.name,
+    (supplier ? m : x.name) +
+      (x.kind === 'work'
+        ? ' · ' +
+          (typeof x.rates?.[m] === 'number' ? x.rates[m] + '×' : '倍率未知')
+        : ''),
     provider() === x && m === selected(),
   )
 }

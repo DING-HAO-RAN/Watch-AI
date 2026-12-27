@@ -22,6 +22,33 @@ function usageRows() {
     )
     .sort((a, b) => b.time - a.time)
 }
+function creditLine(rows) {
+  const work = rows.filter(
+    (r) =>
+      'credit' in r ||
+      r.raw?.credit != null ||
+      r.rounds?.some((x) => x.credit != null),
+  )
+  if (!work.length) return ''
+  let sum = 0,
+    known = 0,
+    missing = false
+  for (const r of work) {
+    const values = 'credit' in r ? [r] : r.rounds || [r.raw]
+    for (const v of values) {
+      if (v.credit == null || !Number.isFinite(+v.credit)) missing = true
+      else {
+        sum += Number(v.credit)
+        known++
+      }
+    }
+    if (r.partial?.includes('credit')) missing = true
+  }
+  return (
+    'WorkBuddy 积分 ' +
+    (known ? Number(sum.toFixed(8)) + (missing ? '+' : '') : '—')
+  )
+}
 function statsUI(p) {
   const labels = {
     input: '输入',
@@ -51,6 +78,7 @@ function statsUI(p) {
                 ),
               )
               .join('') +
+            (creditLine([r]) ? note(creditLine([r])) : '') +
             (r.rounds ? pair('模型调用', r.rounds.length) : '') +
             pair('首字耗时', r.first ? r.first + ' ms' : '—') +
             pair('总耗时', (r.ms / 1000).toFixed(1) + ' s') +
@@ -123,7 +151,8 @@ function statsUI(p) {
             '</b></span>',
         )
         .join('') +
-      '</div>'
+      '</div>' +
+      (creditLine(rows) ? note(creditLine(rows)) : '')
     )
   }
   if (p === 'requests')
@@ -200,6 +229,7 @@ function statsUI(p) {
       filter === thread.id ? '当前会话' : filter,
     ) +
       route('requests', '每次请求', 'history') +
+      (creditLine(rows) ? note(creditLine(rows)) : '') +
       route('price', '趋势与模型', 'stats') +
       Object.keys(labels)
         .map((k) => pair(labels[k], lit(k)))

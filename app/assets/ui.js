@@ -136,6 +136,7 @@ function go(p) {
     return
   }
   if (p === 'stats') filter = ''
+  if (p === 'models') providers.forEach(refreshRates)
   if (['archive', 'history', 'bin', 'stars'].includes(p)) {
     historyPage = 0
     query = ''

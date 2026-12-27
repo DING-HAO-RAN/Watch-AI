@@ -337,6 +337,13 @@ const Protocol = (() => {
       u.prompt_cache_miss_tokens ??
       (input != null && hit != null ? Math.max(0, input - hit) : null)
     return {
+      ...(kind === 'work'
+        ? {
+            credit: /^\d+(?:\.\d+)?$/.test(String(u.credit))
+              ? Number(u.credit)
+              : null,
+          }
+        : {}),
       input,
       hit,
       miss,

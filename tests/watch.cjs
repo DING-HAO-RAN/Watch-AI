@@ -33,6 +33,9 @@ assert.equal(
   30,
 )
 assert.equal(P.usage({}, 'chat').hit, null)
+assert.equal(P.usage({ credit: 0 }, 'work').credit, 0)
+assert.equal(P.usage({}, 'work').credit, null)
+assert.equal(P.usage({ credit: '0.72' }, 'work').credit, 0.72)
 const state = { text: '', think: '', raw: {} }
 P.parse(
   {
@@ -353,6 +356,7 @@ for (const kind of Object.keys(P.presets)) {
           emit({
             data: {
               usage: {
+                credit: round===1?0:0.25,
                 prompt_tokens: '20',
                 completion_tokens: 4,
                 ...(round === 1
@@ -375,6 +379,7 @@ for (const kind of Object.keys(P.presets)) {
         u.total,
         u.hit,
         u.out,
+        u.credit,
         u.partial,
         m.sources.length,
       ]
@@ -388,6 +393,7 @@ for (const kind of Object.keys(P.presets)) {
       72,
       10,
       12,
+      0.5,
       ['hit', 'miss'],
       2,
     ])
