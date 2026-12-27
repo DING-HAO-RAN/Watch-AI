@@ -2,8 +2,7 @@ const calls = new Map()
 let running = null,
   importMode = '',
   authCode = '',
-  authTask = '',
-  recording = false
+  authTask = ''
 function request(req, each, id = Protocol.uuid()) {
   return new Promise((resolve, reject) => {
     let last
@@ -44,21 +43,9 @@ function receive(key, data) {
         }
       return
     }
+    if (Speech.event(key, data)) return
     if (key === 'notice' || key === 'error') {
-      recording = false
-      if (page === 'voice') back()
       notice(data)
-      return
-    }
-    if (key === 'recording') {
-      recording = true
-      go('voice')
-      return
-    }
-    if (key === 'audio') {
-      recording = false
-      if (page === 'voice') back()
-      transcribe(data).catch(fail)
       return
     }
     if (key === 'image' || key === 'pdf') {
@@ -215,23 +202,6 @@ async function refreshAccount(p) {
       expires: p.expires,
     })
   saveProviders()
-}
-async function transcribe(audio) {
-  const p =
-    providers.find((x) => x.voice) ||
-    providers.find((x) => ['chat', 'responses'].includes(x.kind))
-  if (!p) throw Error('先在服务商中配置语音转写模型')
-  notice('正在转写…')
-  const r = await request({
-    url: p.base.replace(/\/$/, '') + '/audio/transcriptions',
-    headers: Protocol.headers(p),
-    body: p.voice || 'whisper-1',
-    audio,
-  })
-  if (!r?.text) throw Error('没有识别出文字')
-  thread.draft += r.text
-  save()
-  tab('input')
 }
 function stop() {
   if (!running) return
@@ -490,6 +460,7 @@ async function send() {
     running = null
     save(t)
     refreshMessage(t, true)
+    Speech.auto(t, m)
     if (prefs.budget && record.cost != null) {
       const today = new Date().setHours(0, 0, 0, 0)
       let spent = keys('use.')

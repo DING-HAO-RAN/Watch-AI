@@ -196,12 +196,7 @@ function refreshMessage(t, done = false) {
   if (done && page === 'chat') {
     const stopButton = $('.dock .primary')
     if (stopButton)
-      stopButton.outerHTML = ib(
-        'mic',
-        () => Watch.record(true),
-        '录音',
-        'primary',
-      )
+      stopButton.outerHTML = ib('mic', Speech.begin, '录音', 'primary')
   }
   el.scrollTop = y
   if (stick) scrollEnd()

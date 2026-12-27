@@ -616,6 +616,79 @@ for (const kind of Object.keys(P.presets)) {
       ]),
       ['finished', 1],
     )
+    await p.evaluate(() => {
+      const v = makeProvider('chat')
+      providers.push(v)
+      prefs.stt = v.id
+      createChat()
+      window.transfers = 0
+      Watch.record = (start) =>
+        receive(start ? 'recording' : 'audio', start ? '' : 'YQ==')
+      Watch.discardRecording = () => {}
+      Watch.request = (id, data) => {
+        if (!JSON.parse(data).audio) throw Error('audio missing')
+        if (!transfers++) receive('!' + id, 'offline')
+        else {
+          receive(id, JSON.stringify({ text: '语音草稿' }))
+          receive(id, '')
+        }
+      }
+    })
+    await click('.dock .primary')
+    await text('取消')
+    assert.equal(await p.evaluate(() => transfers), 0)
+    await click('.dock .primary')
+    await click('.row:has-text("完成并转写")')
+    await text('重试转写')
+    assert.equal(await p.inputValue('#question'), '语音草稿')
+    await p.evaluate(() => {
+      window.spoken = []
+      Watch.speak = (text, rate, id) => spoken.push({ text, id })
+      Watch.stopSpeaking = () => {}
+      Speech.readText('第一句。第二句。')
+    })
+    await text('暂停朗读')
+    await text('继续朗读')
+    assert.deepEqual(
+      await p.evaluate(() => {
+        receive('spoken', spoken[0].id)
+        receive('spoken', spoken[1].id)
+        return spoken.map((x) => x.text)
+      }),
+      ['第一句。', '第一句。', '第二句。'],
+    )
+    await text('停止朗读')
+    assert.deepEqual(
+      await p.evaluate(async () => {
+        prefs.tts = prefs.stt
+        let clip
+        window.Audio = class {
+          constructor(src) {
+            clip = src
+          }
+          play() {
+            return Promise.resolve()
+          }
+          pause() {}
+          removeAttribute() {}
+        }
+        Watch.request = (id, json) => {
+          const req = JSON.parse(json)
+          window.speechRequest = [req.url, JSON.parse(req.body).input]
+          receive(id, JSON.stringify({ audio: 'YQ==' }))
+          receive(id, '')
+        }
+        Speech.readText('试听。', false)
+        await Promise.resolve()
+        Speech.stop()
+        return [...speechRequest, clip]
+      }),
+      [
+        'https://api.openai.com/v1/audio/speech',
+        '试听。',
+        'data:audio/mpeg;base64,YQ==',
+      ],
+    )
     await require('./reader.cjs')(p)
     assert.deepEqual(errors, [])
     console.log('PASS')

@@ -38,7 +38,9 @@ const names = {
   serverEdit: '连接设置',
   permission: '工具授权',
   memory: '本地记忆',
-  voice: '正在录音',
+  voice: '语音输入',
+  speech: '语音与朗读',
+  listen: '朗读控制',
   login: '授权登录',
   data: '数据管理',
   field: '编辑',
@@ -138,10 +140,7 @@ function scrollEnd() {
 }
 function go(p) {
   if (page === 'permission') return
-  if (page === 'voice' && recording && p !== 'voice') {
-    Watch.record(false)
-    return
-  }
+  if (page === 'voice') Speech.cancel()
   if (p === 'stats') filter = ''
   if (p === 'models') providers.forEach(refreshRates)
   if (['archive', 'history', 'bin', 'stars'].includes(p)) {
@@ -161,6 +160,7 @@ function go(p) {
   if (anchor) restoreAnchor($('.chat'), anchor)
 }
 function tab(p) {
+  if (page === 'voice') Speech.cancel()
   stack = []
   page = p
   render()
@@ -174,10 +174,7 @@ function back() {
     thread.pos = position = $('.chat').scrollTop
     save()
   }
-  if (page === 'voice' && recording) {
-    Watch.record(false)
-    return
-  }
+  if (page === 'voice') Speech.cancel()
   if (stack.length) {
     page = stack.pop()
     render()
@@ -385,7 +382,7 @@ function render() {
       ) +
       (running
         ? btn('■', stop, 'primary', '停止生成')
-        : ib('mic', () => Watch.record(true), '录音', 'primary')) +
+        : ib('mic', Speech.begin, '录音', 'primary')) +
       '</div>'
   if (p === 'effort')
     s +=
@@ -432,20 +429,19 @@ function render() {
           } else go('phrases')
         },
       )
-  if (p === 'voice')
-    s +=
-      wave() +
-      note('说完后点下方按钮转写') +
-      bottom('结束录音', () => Watch.record(false))
+  if (p === 'voice') s += Speech.recorder()
+  if (p === 'speech') s += Speech.settings()
+  if (p === 'listen') s += Speech.controls()
   if (p === 'search') s += Search.panel()
   if (p === 'tools')
     s += list(
-      route(
-        'search',
-        '联网搜索',
-        'search',
-        Search.labels[Search.current(provider(), thread)],
-      ) +
+      (Speech.active() ? route('listen', '朗读控制', 'mic') : '') +
+        route(
+          'search',
+          '联网搜索',
+          'search',
+          Search.labels[Search.current(provider(), thread)],
+        ) +
         (provider()?.kind === 'codex'
           ? row(
               'new',
@@ -780,8 +776,8 @@ function messageMenu() {
         save()
         back()
       }) +
-      row('mic', '朗读', () => Watch.speak(m.content)) +
-      row('mic', '停止朗读', () => Watch.speak('')) +
+      row('mic', '朗读', () => Speech.readText(m.content)) +
+      (Speech.active() ? route('listen', '朗读控制', 'mic') : '') +
       (m.role === 'assistant'
         ? row('history', '重新生成', () => fork(i - 1, true)) +
           row('chat', '继续回答', () => {
@@ -815,6 +811,7 @@ function settingsUI() {
   return list(
     route('providers', '服务商与密钥', 'models') +
       route('mcp', 'MCP 服务', 'models') +
+      route('speech', '语音与朗读', 'mic') +
       route(
         'memory',
         '本地记忆',

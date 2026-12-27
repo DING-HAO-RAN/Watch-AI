@@ -63,6 +63,7 @@ public class Main extends Activity {
         web.setVerticalScrollBarEnabled(false);
         WebSettings ws=web.getSettings();
         ws.setJavaScriptEnabled(true);
+        ws.setMediaPlaybackRequiresUserGesture(false);
         ws.setAllowFileAccess(false);
         ws.setAllowContentAccess(false);
         ws.setTextZoom(100);
@@ -117,9 +118,29 @@ public class Main extends Activity {
         c.init(Cipher.DECRYPT_MODE,key,new GCMParameterSpec(128,Base64.decode(parts[0],2)));
         return new String(c.doFinal(Base64.decode(parts[1],2)),UTF_8);
     }
-    void readAloud(String s){
-        tts.stop();
-        for(int i=0;i<s.length();i+=3500)tts.speak(s.substring(i,Math.min(s.length(),i+3500)),TextToSpeech.QUEUE_ADD,null,"reply"+i);
+    boolean speechReady;
+    String speechId, speechText;
+    float speechRate;
+    void speakPending(){
+        if(speechId==null||!speechReady)return;
+        tts.setSpeechRate(speechRate);
+        if(tts.speak(speechText,TextToSpeech.QUEUE_FLUSH,null,speechId)==TextToSpeech.ERROR)
+            signal("speechError",speechId);
+    }
+    public void onRequestPermissionsResult(int request,String[] permissions,int[] results){
+        super.onRequestPermissionsResult(request,permissions,results);
+        if(request==9){
+            if(results.length>0&&results[0]==0)signal("micGranted","");
+            else signal("micError","请允许麦克风权限");
+        }
+    }
+    void finishRecording(){
+        if(recorder==null)return;
+        try{
+            recorder.stop();
+            signal("audio",Base64.encodeToString(java.nio.file.Files.readAllBytes(recording.toPath()),2));
+        }catch(Exception e){signal("micError","录音过短或麦克风不可用");}
+        finally{releaseMic();}
     }
     public void onPause(){js("if(typeof save==='function'){thread.pos=position;save()}");super.onPause();}
     WatchEditor editor;
@@ -158,10 +179,29 @@ public class Main extends Activity {
         }
         @JavascriptInterface public void close(){runOnUiThread(()->finish());}
         @JavascriptInterface public void copy(String s){runOnUiThread(()->getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Watch AI",s)));}
-        @JavascriptInterface public void speak(String s){runOnUiThread(()->{
-            if(tts==null)tts=new TextToSpeech(Main.this,status->{if(status==0)readAloud(s);else signal("error","无法启动朗读服务");});
-            else if(s.isEmpty())tts.stop();else readAloud(s);
+        @JavascriptInterface public void stopSpeaking(){runOnUiThread(()->{
+            speechId=null;speechText=null;
+            if(tts!=null&&speechReady)tts.stop();
         });}
+        @JavascriptInterface public void speak(String text,float rate,String id){runOnUiThread(()->{
+            speechId=id;speechText=text;speechRate=rate;
+            if(tts!=null){speakPending();return;}
+            tts=new TextToSpeech(Main.this,status->runOnUiThread(()->{
+                if(!alive)return;
+                if(status!=TextToSpeech.SUCCESS){
+                    tts.shutdown();tts=null;
+                    if(speechId!=null)signal("speechError",speechId);
+                    return;
+                }
+                tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener(){
+                    public void onStart(String id){}
+                    public void onDone(String id){signal("spoken",id);}
+                    public void onError(String id){signal("speechError",id);}
+                });
+                speechReady=true;speakPending();
+            }));
+        });}
+        @JavascriptInterface public void discardRecording(){runOnUiThread(Main.this::releaseMic);}
         @JavascriptInterface public void cancel(String id){pool.execute(()->{HttpURLConnection c=calls.remove(id);if(c!=null)c.disconnect();});}
         @JavascriptInterface public void request(String id,String json){pool.execute(()->fetch(id,json));}
         @JavascriptInterface public void pick(String type){runOnUiThread(()->{
@@ -207,7 +247,7 @@ public class Main extends Activity {
             try{
                 if(start){
                     if(checkSelfPermission("android.permission.RECORD_AUDIO")!=0){
-                        requestPermissions(new String[]{"android.permission.RECORD_AUDIO"},9);signal("error","授权后请重新开始录音");return;
+                        requestPermissions(new String[]{"android.permission.RECORD_AUDIO"},9);return;
                     }
                     recording=new File(getCacheDir(),"voice.m4a");
                     recorder=new MediaRecorder();
@@ -215,10 +255,13 @@ public class Main extends Activity {
                     recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
                     recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
                     recorder.setAudioSamplingRate(16000);recorder.setMaxDuration(120000);
+                    recorder.setOnInfoListener((r,what,extra)->{
+                        if(r==recorder&&what==MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED)finishRecording();
+                    });
                     recorder.setOutputFile(recording.toString());recorder.prepare();recorder.start();
                     signal("recording","");
-                }else if(recorder!=null){recorder.stop();signal("audio",Base64.encodeToString(java.nio.file.Files.readAllBytes(recording.toPath()),2));releaseMic();}
-            }catch(Exception e){releaseMic();signal("error","录音失败，请检查麦克风或延长录音时间");}
+                }else finishRecording();
+            }catch(Exception e){releaseMic();signal("micError","录音失败，请检查麦克风或延长录音时间");}
         });}
     }
     protected void onActivityResult(int code,int result,Intent data){
@@ -280,6 +323,17 @@ public class Main extends Activity {
             int status=c.getResponseCode();
             boolean ok=status>=200&&status<300;
             InputStream input=ok?c.getInputStream():c.getErrorStream();
+            if(ok && req.optBoolean("speech")){
+                try(InputStream in=input;ByteArrayOutputStream bytes=new ByteArrayOutputStream()){
+                    byte[] block=new byte[8192];int n;
+                    while((n=in.read(block))!=-1){
+                        if(bytes.size()+n>4000000)throw new IOException("单段语音过大");
+                        bytes.write(block,0,n);
+                    }
+                    signal(id,new JSONObject().put("audio",Base64.encodeToString(bytes.toByteArray(),2)).toString());
+                    signal(id,"");return;
+                }
+            }
             if(ok && req.has("mcp")){
                 String session=c.getHeaderField("Mcp-Session-Id");
                 if(session!=null)signal(id,new JSONObject().put("mcpSession",session).toString());
