@@ -94,6 +94,7 @@ for (const kind of Object.keys(P.presets)) {
     })
     await p.addInitScript(() => {
       window.Watch = {
+        isRound: () => !localStorage.getItem('squareTest'),
         put: (k, v) =>
           v ? localStorage.setItem(k, v) : localStorage.removeItem(k),
         get: (k) => localStorage.getItem(k) || '',
@@ -690,6 +691,86 @@ for (const kind of Object.keys(P.presets)) {
       ],
     )
     await require('./reader.cjs')(p)
+    await p.evaluate(() => localStorage.setItem('squareTest', '1'))
+    await p.reload()
+    assert.equal(await p.locator('#face.square').count(), 1)
+    await p.evaluate(() => {
+      Watch.isRound = () => true
+      tab('settings')
+    })
+    assert.equal(await p.locator('#face.square').count(), 0)
+    await click('.row:has-text("屏幕形状")')
+    await text('方屏')
+    await p.evaluate(() => localStorage.removeItem('squareTest'))
+    await p.reload()
+    assert.equal(await p.locator('#face.square').count(), 1)
+    await p.evaluate(() => {
+      thread.messages = [
+        { role: 'user', content: '怎么调整屏幕形状？' },
+        {
+          role: 'assistant',
+          content: '在偏好设置里选择屏幕形状，修改后立即生效。'.repeat(8),
+          model: 'Watch AI',
+        },
+      ]
+    })
+    for (const [width, height] of [
+      [466, 466],
+      [390, 460],
+      [360, 360],
+      [466, 566],
+    ]) {
+      await p.setViewportSize({ width, height })
+      for (const name of [
+        'new',
+        'models',
+        'history',
+        'input',
+        'chat',
+        'read',
+        'stats',
+      ]) {
+        const fits = await p.evaluate((name) => {
+          tab(name)
+          const inside = (el) => {
+            const r = el.getBoundingClientRect()
+            return (
+              r.left >= -1 &&
+              r.right <= innerWidth + 1 &&
+              r.bottom <= innerHeight + 1
+            )
+          }
+          const main = $('.list, .legend, #question, .greet')
+          const footer = $('.dock,.bottom')
+          return (
+            face.clientWidth === innerWidth &&
+            face.clientHeight === innerHeight &&
+            Array.from(face.children).every(inside) &&
+            (!main ||
+              !footer ||
+              main.getBoundingClientRect().bottom <=
+                footer.getBoundingClientRect().top)
+          )
+        }, name)
+        assert(fits, name + ' ' + width + 'x' + height)
+        if (width === 390 || width === 360)
+          await shot('square-' + width + '-' + name)
+      }
+    }
+    await p.setViewportSize({ width: 466, height: 466 })
+    await p.evaluate(() => {
+      Watch.isRound = () => true
+      tab('shape')
+    })
+    await click('.row:has-text("跟随系统")')
+    assert.equal(await p.locator('#face.square').count(), 0)
+    await p.evaluate(() => {
+      Watch.isRound = () => false
+      render()
+    })
+    assert.equal(await p.locator('#face.square').count(), 1)
+    await text('圆屏')
+    assert.equal(await p.locator('#face.square').count(), 0)
     assert.deepEqual(errors, [])
     console.log('PASS')
   } finally {

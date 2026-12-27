@@ -231,7 +231,9 @@ function readerControls() {
     }, 4500)
   }
   return (
-    '<svg class="progress" viewBox="0 0 100 100"><path d="M93.3 25 A50 50 0 0 1 93.3 75" pathLength="100"/></svg>' +
+    (isSquare()
+      ? '<svg class="progress" viewBox="0 0 4 100" preserveAspectRatio="none"><path d="M2 0 V100" pathLength="100"/></svg>'
+      : '<svg class="progress" viewBox="0 0 100 100"><path d="M93.3 25 A50 50 0 0 1 93.3 75" pathLength="100"/></svg>') +
     '<div class="reader-tools" hidden><div>' +
     btn('顶部', () => {
       $('.chat').scrollTop = 0
@@ -275,10 +277,11 @@ function layoutReader(el) {
   const radius = diameter * 0.48
   const half = Math.round(diameter * (page === 'read' ? 0.402 : 0.386))
   const inset = diameter / 2 - Math.sqrt(radius * radius - half * half)
-  el.style.width = 2 * half + 'px'
+  if (!isSquare()) el.style.width = 2 * half + 'px'
   el.style.fontSize =
     Math.round(diameter * [0.049, 0.055, 0.064][prefs.size]) + 'px'
-  if (page === 'read') el.style.padding = Math.ceil(inset) + 'px 0'
+  if (page === 'read' && !isSquare())
+    el.style.padding = Math.ceil(inset) + 'px 0'
   el.style.setProperty('--leading', [1.4, 1.51, 1.62][prefs.density ?? 1])
 }
 function mountChat() {

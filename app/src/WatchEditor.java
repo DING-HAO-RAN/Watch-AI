@@ -14,7 +14,7 @@ final class WatchEditor extends Dialog {
     private final EditText input;
     private final int token;
 
-    WatchEditor(Main activity, int id, String text, String type) {
+    WatchEditor(Main activity, int id, String text, String type, boolean square) {
         super(activity, android.R.style.Theme_Material_NoActionBar_Fullscreen);
         host=activity;
         token=id;
@@ -43,7 +43,7 @@ final class WatchEditor extends Dialog {
         input.setBackground(bg);
         int pad=width/24;
         input.setPadding(pad,pad,pad,pad);
-        box.addView(input,width*72/100,width*40/100);
+        box.addView(input,width*(square?92:72)/100,width*40/100);
         LinearLayout buttons=new LinearLayout(activity);
         for(String label:new String[]{"取消","完成"}){
             Button button=new Button(activity);
@@ -51,7 +51,7 @@ final class WatchEditor extends Dialog {
             button.setTextColor(label.equals("完成")?0xffa3ccff:0xffced4df);
             button.setTextSize(12);
             button.setOnClickListener(v->{if(label.equals("完成"))commit();else cancel();});
-            buttons.addView(button,width*28/100,width/6);
+            buttons.addView(button,width*(square?42:28)/100,width/6);
         }
         buttons.setGravity(Gravity.CENTER);
         box.addView(buttons);

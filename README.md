@@ -2,7 +2,7 @@
 
 在 OPPO Watch X3 上直接提问、查资料、读公式。配置好模型后，手表自行联网请求服务，日常对话无需电脑或手机转发。历史对话保存在手表上，离线也能阅读。
 
-**[下载最新版 APK](https://github.com/DING-HAO-RAN/Watch-AI/releases/latest/download/WatchAI.apk)** · [版本说明](https://github.com/DING-HAO-RAN/Watch-AI/releases/latest) · [配置示例](dist/provider.example.json) · [本地构建](#开发) · [许可条款](LICENSE)
+**[下载最新版 APK](https://github.com/DING-HAO-RAN/Watch-AI/raw/refs/heads/main/dist/WatchAI.apk)** · [历史发布](https://github.com/DING-HAO-RAN/Watch-AI/releases/latest) · [配置示例](dist/provider.example.json) · [本地构建](#开发) · [许可条款](LICENSE)
 
 ## 手表实机截图
 
@@ -14,7 +14,7 @@
 
 ## 第一次提问
 
-支持 Android 11 及以上设备，界面按 OPPO Watch X3（OWW261）的圆屏设计。安装包不附带账号、密钥或模型额度。
+支持 Android 11 及以上的圆屏和方屏手表，默认跟随 Android 报告的屏幕形状。圆屏沿用 OPPO Watch X3（OWW261）的原布局。安装包不附带账号、密钥或模型额度。
 
 1. **安装应用**。下载上方的 `WatchAI.apk`，用手表安装工具安装。更新时使用同一签名的 APK 覆盖安装。
 2. **连接模型**。点顶部「配置模型」→「添加服务商」。选择协议，填入服务地址、API Key 和服务商提供的模型 ID，保存并启用。已有 Codex 或 WorkBuddy 账号可参考下方的[账号授权说明](#账号授权与续期)。
@@ -39,6 +39,7 @@ adb -s SERIAL install -r WatchAI.apk
 
 | 想做的事 | 在手表上怎么操作 |
 | --- | --- |
+| 切换屏幕形状 | 在「偏好设置 → 屏幕形状」选择圆屏、方屏或跟随系统。选择后立即生效并记住设置。系统识别有误时可手动指定。 |
 | 切换模型 | 点顶部模型名，选择服务商和模型。点「思考」调整可用档位，设置按模型记忆。 |
 | 切换模型 | 在「偏好设置 → 模型列表」点按切换平铺、按同名模型折叠或按服务商折叠。只有一项时直接选中。 |
 | WorkBuddy 积分 | 模型列表显示目录基础倍率。用量统计显示实际返回的积分，可筛选会话或查看单次请求。＋ 表示仅统计已知部分，— 表示未知。 |

@@ -1,0 +1,113 @@
+#face.square {
+  width: 100vw;
+  height: 100vh;
+  border-radius: 0;
+  --side: 4vw;
+  --footer: 0px;
+}
+#face.square.with-bottom {
+  --footer: 56px;
+}
+.square .bar,
+.square .field,
+.square .levels,
+.square textarea#question,
+.square .big,
+.square .list:not(.chat),
+.square .chat {
+  width: calc(100% - 2 * var(--side));
+}
+.square .bar .model {
+  max-width: calc(100% - 100px);
+}
+.square .list,
+.square .chat.read {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.square .list:not(.chat) {
+  height: calc(100% - 106px - var(--footer));
+  padding: 0 0 8px;
+}
+.square .list.short:not(.chat) {
+  height: calc(100% - 184px - var(--footer));
+}
+.square .row {
+  padding-inline: 14px;
+  border-radius: 18px;
+}
+.square .note {
+  width: 96%;
+}
+.square .bottom {
+  bottom: 10px;
+}
+.square .bottom button {
+  max-width: 92%;
+}
+.square .dock {
+  bottom: 14px;
+  padding: 0 var(--side);
+}
+.square .dock .type {
+  flex: 1;
+  min-width: 0;
+}
+.square .chat:not(.read) {
+  height: calc(100% - 186px);
+}
+.square .chat.read {
+  padding: 14px 0;
+}
+.square .reader-tools > div:first-child {
+  top: 12px;
+}
+.square .reader-tools > div:last-child {
+  bottom: 12px;
+}
+.square .progress {
+  left: auto;
+  right: 3px;
+  width: 4px;
+}
+.square .progress path {
+  stroke-width: 3;
+}
+.square .big {
+  height: calc(100% - 164px);
+}
+.square .big img {
+  width: 92vw;
+}
+.square textarea#question {
+  height: calc(100% - 252px);
+}
+.square .wave {
+  max-width: 92%;
+  height: clamp(74px, calc(50vh - 108px), 206px);
+}
+.square + #toast {
+  width: 90vw;
+  left: 5vw;
+  top: 36vh;
+}
+@media (max-height: 440px) {
+  .square .ring {
+    width: min(228px, calc(100vh - 196px));
+    height: min(228px, calc(100vh - 196px));
+    margin-bottom: 4px;
+  }
+  .square .ring div {
+    width: min(204px, calc(100vh - 214px));
+    height: min(204px, calc(100vh - 214px));
+  }
+  .square .ring .estimate,
+  .square .ring .credits {
+    font-size: 15px;
+    line-height: 18px;
+    margin-top: 2px;
+  }
+  .square .levels button {
+    height: 13vh;
+  }
+}

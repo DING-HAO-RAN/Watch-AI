@@ -145,10 +145,11 @@ public class Main extends Activity {
     public void onPause(){js("if(typeof save==='function'){thread.pos=position;save()}");super.onPause();}
     WatchEditor editor;
     class Bridge{
-        @JavascriptInterface public void edit(int token,String text,String type){
+        @JavascriptInterface public boolean isRound(){return getResources().getConfiguration().isScreenRound();}
+        @JavascriptInterface public void edit(int token,String text,String type,boolean square){
             runOnUiThread(()->{
                 if(!alive||(editor!=null&&editor.isShowing()))return;
-                editor=new WatchEditor(Main.this,token,text,type);
+                editor=new WatchEditor(Main.this,token,text,type,square);
                 editor.setOnDismissListener(d->{if(editor==d)editor=null;});
                 editor.show();
             });

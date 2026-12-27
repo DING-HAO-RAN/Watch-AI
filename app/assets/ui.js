@@ -18,6 +18,7 @@ const names = {
   models: '切换模型',
   choices: '选择',
   settings: '偏好设置',
+  shape: '屏幕形状',
   providers: '服务商',
   add: '添加服务商',
   config: '服务配置',
@@ -268,6 +269,7 @@ function openEditor(el) {
     ++editToken,
     el.value,
     el.id === 'key' || el.type === 'password' ? 'key' : el.type,
+    isSquare(),
   )
 }
 function finishEdit(token, value) {
@@ -278,7 +280,16 @@ function finishEdit(token, value) {
   el.dispatchEvent(new Event('input', { bubbles: true }))
   el.scrollTop = el.scrollHeight
 }
+const shapes = { round: '圆屏', square: '方屏', auto: '跟随系统' }
+function isSquare() {
+  return (
+    prefs.shape === 'square' ||
+    ((prefs.shape || 'auto') === 'auto' && Watch.isRound?.() === false)
+  )
+}
 function render() {
+  const square = isSquare()
+  face.classList.toggle('square', square)
   $('#toast').textContent = ''
   actions = []
   let p = page,
@@ -696,12 +707,31 @@ function render() {
     s += MCP.panel(p)
   if (p === 'memory') s += Memory.panel()
   if (p === 'settings') s += settingsUI()
+  if (p === 'shape')
+    s += list(
+      Object.entries(shapes)
+        .map(([mode, label]) =>
+          row(
+            'settings',
+            label,
+            () => {
+              prefs.shape = mode
+              savePrefs()
+              render()
+            },
+            mode === 'auto' ? '按系统报告的屏幕形状选择' : '',
+            mode === (prefs.shape || 'auto'),
+          ),
+        )
+        .join(''),
+    )
   if (['models', 'choices', 'providers', 'add', 'config', 'login'].includes(p))
     s += providerUI(p)
   if (['stats', 'detail', 'usage', 'requests', 'price'].includes(p))
     s += statsUI(p)
   face.classList.toggle('reading', p === 'read')
   face.innerHTML = s
+  face.classList.toggle('with-bottom', square && !!$('.bottom'))
   if (p === 'chat' || p === 'read') mountChat()
   if (typeof Watch.edit === 'function')
     for (const el of face.querySelectorAll('input,textarea')) {
@@ -812,6 +842,7 @@ function settingsUI() {
     route('providers', '服务商与密钥', 'models') +
       route('mcp', 'MCP 服务', 'models') +
       route('speech', '语音与朗读', 'mic') +
+      route('shape', '屏幕形状', 'settings', shapes[prefs.shape || 'auto']) +
       route(
         'memory',
         '本地记忆',
