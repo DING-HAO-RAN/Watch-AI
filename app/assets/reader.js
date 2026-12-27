@@ -51,7 +51,7 @@ function messageHTML(m, i) {
         /^data:image\/(jpeg|png|webp);base64,/.test(f)
       )
         return '<img data-generated="true" alt="生成图片" src="' + esc(f) + '">'
-      return f.startsWith('data:image/jpeg;base64,')
+      return /^data:image\/(jpeg|png|webp);base64,/.test(f)
         ? '<img src="' + esc(f) + '">'
         : '<small>PDF 文档</small>'
     })

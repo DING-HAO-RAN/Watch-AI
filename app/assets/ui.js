@@ -33,6 +33,10 @@ const names = {
   tools: '快捷工具',
   message: '消息操作',
   usage: '请求详情',
+  mcp: 'MCP 服务',
+  server: '服务详情',
+  serverEdit: '连接设置',
+  permission: '工具授权',
   memory: '本地记忆',
   voice: '正在录音',
   login: '授权登录',
@@ -133,6 +137,7 @@ function scrollEnd() {
   if (el) el.scrollTop = el.scrollHeight
 }
 function go(p) {
+  if (page === 'permission') return
   if (page === 'voice' && recording && p !== 'voice') {
     Watch.record(false)
     return
@@ -161,6 +166,7 @@ function tab(p) {
   render()
 }
 function back() {
+  if (page === 'permission' && MCP.pending()) return MCP.decide(false)
   if (page === 'zoom') expanded = ''
   const anchor = page === 'read' ? readingAnchor($('.chat')) : null
   if (page === 'login') authTask = ''
@@ -454,6 +460,12 @@ function render() {
               !!thread.draw,
             )
           : '') +
+        route(
+          'mcp',
+          'MCP 文件与工具',
+          'models',
+          MCP.enabled(thread).length + ' 个已启用',
+        ) +
         row('new', '添加图片', () => pick('image', 'image/*')) +
         row('new', '文本或 PDF', () => pick('text')) +
         route('assist') +
@@ -684,6 +696,8 @@ function render() {
         'pill',
       ) +
       '</div>'
+  if (['mcp', 'server', 'serverEdit', 'permission'].includes(p))
+    s += MCP.panel(p)
   if (p === 'memory') s += Memory.panel()
   if (p === 'settings') s += settingsUI()
   if (['models', 'choices', 'providers', 'add', 'config', 'login'].includes(p))
@@ -800,6 +814,7 @@ function messageMenu() {
 function settingsUI() {
   return list(
     route('providers', '服务商与密钥', 'models') +
+      route('mcp', 'MCP 服务', 'models') +
       route(
         'memory',
         '本地记忆',

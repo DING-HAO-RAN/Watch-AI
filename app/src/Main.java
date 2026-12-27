@@ -280,6 +280,30 @@ public class Main extends Activity {
             int status=c.getResponseCode();
             boolean ok=status>=200&&status<300;
             InputStream input=ok?c.getInputStream():c.getErrorStream();
+            if(ok && req.has("mcp")){
+                String session=c.getHeaderField("Mcp-Session-Id");
+                if(session!=null)signal(id,new JSONObject().put("mcpSession",session).toString());
+                if(input!=null && !req.getString("mcp").equals("notify")){
+                    try(BufferedReader source=new BufferedReader(new InputStreamReader(input,UTF_8))){
+                        boolean stream=String.valueOf(c.getContentType()).startsWith("text/event-stream");
+                        StringBuilder event=new StringBuilder();
+                        String line;
+                        while((line=source.readLine())!=null){
+                            if(!calls.containsKey(id))return;
+                            if(!stream)event.append(line);
+                            else if(line.startsWith("data:"))event.append(line.substring(5)).append('\n');
+                            if(event.length()>5000000)throw new IOException("MCP 响应过大");
+                            if(stream&&line.isEmpty()&&event.length()>0){
+                                JSONObject rpc=new JSONObject(event.toString());
+                                event.setLength(0);
+                                if(req.getString("mcp").equals(rpc.optString("id"))){signal(id,rpc.toString());break;}
+                            }
+                        }
+                        if(event.length()>0)signal(id,event.toString());
+                    }
+                }else if(input!=null)input.close();
+                signal(id,"");return;
+            }
             StringBuilder buf=new StringBuilder();
             if(input!=null)try(BufferedReader reader=new BufferedReader(new InputStreamReader(input,UTF_8))){
                 String line;

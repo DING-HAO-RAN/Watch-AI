@@ -548,6 +548,74 @@ for (const kind of Object.keys(P.presets)) {
     )
     await text('已记住 · 撤销')
     assert.equal(await p.evaluate(() => Memory.prompt(thread)), '')
+    await p.evaluate(() => {
+      prefs.memory = false
+      createChat()
+      delete Watch.edit
+      go('mcp')
+      window.rpcCalls = []
+      Watch.request = (id, json) => {
+        const req = JSON.parse(json),
+          body = JSON.parse(req.body)
+        const emit = (data) => receive(id, JSON.stringify(data))
+        if (req.mcp) {
+          rpcCalls.push(body.method)
+          if (body.method === 'initialize') emit({ mcpSession: 'abc' })
+          else if (req.headers['Mcp-Session-Id'] !== 'abc')
+            throw Error('session')
+          const data = {
+            initialize: {
+              protocolVersion: '2025-11-25',
+              capabilities: { tools: {}, resources: {} },
+            },
+            'tools/list': { tools: [{ name: 'save_file' }] },
+            'resources/list': {
+              resources: [{ uri: 'cloud://file', name: 'notes.txt' }],
+            },
+            'resources/read': { contents: [{ text: 'cloud note' }] },
+            'tools/call': { content: [{ type: 'text', text: 'saved' }] },
+          }
+          if (body.id) emit({ id: body.id, result: data[body.method] })
+        } else if (body.input.some((x) => x.type === 'function_call_output'))
+          emit({ type: 'response.output_text.delta', delta: 'finished' })
+        else
+          emit({
+            type: 'response.output_item.done',
+            item: {
+              type: 'function_call',
+              name: 'mcp_0',
+              arguments: '{}',
+              call_id: 'a',
+            },
+          })
+        receive(id, '')
+      }
+    })
+    await text('添加 MCP 服务')
+    await p.fill('#serverName', 'Drive')
+    await p.fill('#serverUrl', 'https://example.org/mcp')
+    await text('保存')
+    await click('.list button:has-text("Drive")')
+    await click('.list button:has-text("本会话调用")')
+    await click('.list button:has-text("notes.txt")')
+    assert.match(await p.inputValue('#question'), /cloud note/)
+    await text('发送')
+    await text('拒绝')
+    await p.waitForFunction(() => !running)
+    assert.equal(await p.evaluate(() => rpcCalls.includes('tools/call')), false)
+    await p.evaluate(() => {
+      thread.draft = 'save'
+      send()
+    })
+    await text('允许一次')
+    await p.waitForFunction(() => !running)
+    assert.deepEqual(
+      await p.evaluate(() => [
+        thread.messages.at(-1).content,
+        rpcCalls.filter((x) => x === 'tools/call').length,
+      ]),
+      ['finished', 1],
+    )
     await require('./reader.cjs')(p)
     assert.deepEqual(errors, [])
     console.log('PASS')
