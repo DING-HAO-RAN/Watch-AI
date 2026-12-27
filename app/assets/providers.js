@@ -229,29 +229,44 @@ async function refreshRates(x) {
   const headers = {
     Authorization: 'Bearer ' + x.key,
     Accept: 'application/json',
-    'User-Agent': 'WorkBuddy/5.8.3 CLI/2.161.0',
+    'X-Requested-With': 'XMLHttpRequest',
   }
   if (x.uid) headers['X-User-Id'] = x.uid
   if (x.domain) headers['X-Domain'] = x.domain
   if (x.enterpriseId)
     headers['X-Tenant-Id'] = headers['X-Enterprise-Id'] = x.enterpriseId
-  try {
-    const res = await request({
-      url: x.base.replace(/\/v2$/, '/v3/config'),
-      headers,
-      timeout: 12,
-    })
-    const models = res?.data?.models
-    if (!Array.isArray(models)) return
-    const rates = {}
+  const international = x.base !== Protocol.presets.work[1]
+  if (international) headers['X-Product'] = 'SaaS'
+  const channels = international
+    ? ['WorkBuddy/5.8.3', 'CLI/2.63.2 CodeBuddy/2.63.2']
+    : ['WorkBuddy/5.8.3 WorkBuddy/5.8.3 CLI/2.161.0']
+  const catalogs = await Promise.all(
+    channels.map((agent) =>
+      request({
+        url: x.base.replace(/\/v2$/, '/v3/config'),
+        headers: { ...headers, 'User-Agent': agent },
+        timeout: 12,
+      })
+        .then((res) => res?.data?.models)
+        .catch(() => null),
+    ),
+  )
+  const rates = {}
+  for (const models of catalogs) {
+    if (!Array.isArray(models)) continue
     for (const model of models) {
       const match = /x\s*([0-9]*\.?[0-9]+)/i.exec(model.credits)
       if (match) rates[model.id] = Number(match[1])
     }
-    x.rates = rates
-    saveProviders()
-    if (page === 'models' || page === 'choices') render()
-  } catch {}
+  }
+  if (!catalogs.some(Array.isArray) || !providers.includes(x)) return
+  x.rates = rates
+  saveProviders()
+  if (page === 'models' || page === 'choices') {
+    const top = $('.list')?.scrollTop
+    render()
+    if (top) $('.list').scrollTop = top
+  }
 }
 let choices
 function modelRow({ x, m }, nested = false) {
