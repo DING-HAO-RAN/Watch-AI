@@ -224,6 +224,44 @@ async function testProvider() {
   $('#models').value = models.join(',')
   notice('已读取 ' + models.length + ' 个模型，保存后生效')
 }
+let choices
+function modelRow({ x, m }, nested = false) {
+  const supplier = nested && prefs.grouping === 1
+  return row(
+    'models',
+    supplier ? x.name : m,
+    () => {
+      selectModel(x, m)
+      if (nested) stack.pop()
+      back()
+    },
+    supplier ? m : x.name,
+    provider() === x && m === selected(),
+  )
+}
+function modelList() {
+  const groups = new Map()
+  for (const x of providers)
+    for (const m of x.models) {
+      const key = prefs.grouping === 1 ? m : prefs.grouping === 2 ? x : {}
+      if (!groups.has(key)) groups.set(key, [])
+      groups.get(key).push({ x, m })
+    }
+  return Array.from(groups, ([key, items]) => {
+    if (items.length === 1) return modelRow(items[0])
+    const byModel = prefs.grouping === 1
+    return row(
+      'models',
+      byModel ? key : key.name,
+      () => {
+        choices = items
+        go('choices')
+      },
+      items.length + (byModel ? ' 个服务商' : ' 个模型'),
+      items.some(({ x, m }) => provider() === x && selected() === m),
+    )
+  }).join('')
+}
 function providerUI(p) {
   if (p === 'login' && qrImage)
     return (
@@ -255,28 +293,12 @@ function providerUI(p) {
           )
           .join(''),
     )
+  if (p === 'choices')
+    return list(choices.map((item) => modelRow(item, true)).join(''))
   if (p === 'models')
     return (
-      list(
-        providers
-          .map((x) =>
-            x.models
-              .map((m) =>
-                row(
-                  'models',
-                  m,
-                  () => {
-                    selectModel(x, m)
-                    back()
-                  },
-                  x.name,
-                  provider() === x && m === selected(),
-                ),
-              )
-              .join(''),
-          )
-          .join('') + route('add', '添加服务商', 'new'),
-      ) + bottom('管理服务商', () => go('providers'))
+      list(modelList() + route('add', '添加服务商', 'new')) +
+      bottom('管理服务商', () => go('providers'))
     )
   if (p === 'add')
     return list(

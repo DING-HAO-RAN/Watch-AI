@@ -16,6 +16,7 @@ const names = {
   input: '输入问题',
   effort: '思考强度',
   models: '切换模型',
+  choices: '选择',
   settings: '偏好设置',
   providers: '服务商',
   add: '添加服务商',
@@ -662,7 +663,7 @@ function render() {
       ) +
       '</div>'
   if (p === 'settings') s += settingsUI()
-  if (['models', 'providers', 'add', 'config', 'login'].includes(p))
+  if (['models', 'choices', 'providers', 'add', 'config', 'login'].includes(p))
     s += providerUI(p)
   if (['stats', 'detail', 'usage', 'requests', 'price'].includes(p))
     s += statsUI(p)
@@ -776,6 +777,16 @@ function messageMenu() {
 function settingsUI() {
   return list(
     route('providers', '服务商与密钥', 'models') +
+      row(
+        'models',
+        '模型列表',
+        () => {
+          prefs.grouping = ((prefs.grouping || 0) + 1) % 3
+          savePrefs()
+          render()
+        },
+        ['平铺', '按同名模型折叠', '按服务商折叠'][prefs.grouping || 0],
+      ) +
       row(
         'settings',
         'Codex 网络',
