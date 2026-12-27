@@ -276,6 +276,8 @@ async function send() {
   }
   let sys = promptFor(t),
     level = effort()
+  const memory = Memory.start(t)
+  if (memory) sys += '\n\n' + memory.instruction
   const draw = p.kind === 'codex' && t.draw
   delete t.draw
   t.messages.push({
@@ -334,7 +336,7 @@ async function send() {
     }
     let now = Date.now()
     if (!first && (state.text || state.think)) first = now - start
-    m.content = state.text
+    m.content = memory ? memory.display(state.text) : state.text
     m.think = state.think
     if (now - written > 1000) {
       save(t)
@@ -405,7 +407,8 @@ async function send() {
     }
     if (draw && !images.size)
       throw Error('未收到图片，请检查当前模型是否支持生图')
-    if (!state.text && !state.think && !images.size)
+    memory?.finish(state.text, m)
+    if (!m.content && !state.think && !images.size)
       throw Error('未收到回答，请检查模型和接口类型')
   } catch (e) {
     const unreachable =

@@ -87,6 +87,7 @@ function messageHTML(m, i) {
       ? '<div class="danger">' + esc(m.error || '生成已中断') + '</div>'
       : '') +
     files +
+    Memory.badge(m) +
     Search.citations(m) +
     '<div class="status">' +
     esc(m.model) +

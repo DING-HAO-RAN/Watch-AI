@@ -149,6 +149,7 @@ function promptFor(t) {
   return [
     prefs.system,
     prefs.roles[prefs.role]?.[1],
+    Memory.prompt(t),
     t.session,
     t.once,
     t.draw

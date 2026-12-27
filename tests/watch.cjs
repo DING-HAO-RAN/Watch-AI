@@ -521,6 +521,33 @@ for (const kind of Object.keys(P.presets)) {
       }),
       [1, false],
     )
+    await p.evaluate(async () => {
+      prefs.memory = true
+      Watch.request = (id, json) => {
+        const sys = JSON.parse(JSON.parse(json).body).instructions
+        const tag = sys.match(/<remember-[a-f0-9-]+>/)[0]
+        receive(
+          id,
+          JSON.stringify({
+            type: 'response.output_text.delta',
+            delta: '好的。\n' + tag + '喜欢短回答',
+          }),
+        )
+        receive(id, '')
+      }
+      thread.draft = '以后请简短回答'
+      await send()
+    })
+    assert.deepEqual(
+      await p.evaluate(() => [
+        thread.messages.at(-1).content,
+        Memory.prompt(thread).includes('喜欢短回答'),
+        Memory.prompt({ temp: true }),
+      ]),
+      ['好的。', true, ''],
+    )
+    await text('已记住 · 撤销')
+    assert.equal(await p.evaluate(() => Memory.prompt(thread)), '')
     await require('./reader.cjs')(p)
     assert.deepEqual(errors, [])
     console.log('PASS')

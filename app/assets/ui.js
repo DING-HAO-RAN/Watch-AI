@@ -33,6 +33,7 @@ const names = {
   tools: '快捷工具',
   message: '消息操作',
   usage: '请求详情',
+  memory: '本地记忆',
   voice: '正在录音',
   login: '授权登录',
   data: '数据管理',
@@ -683,6 +684,7 @@ function render() {
         'pill',
       ) +
       '</div>'
+  if (p === 'memory') s += Memory.panel()
   if (p === 'settings') s += settingsUI()
   if (['models', 'choices', 'providers', 'add', 'config', 'login'].includes(p))
     s += providerUI(p)
@@ -798,6 +800,12 @@ function messageMenu() {
 function settingsUI() {
   return list(
     route('providers', '服务商与密钥', 'models') +
+      route(
+        'memory',
+        '本地记忆',
+        'assist',
+        prefs.memory ? '已开启' : '已关闭',
+      ) +
       row(
         'models',
         '模型列表',
