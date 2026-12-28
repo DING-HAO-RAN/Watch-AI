@@ -1,8 +1,14 @@
 # Watch AI · 腕上 AI 助手
 
-在 OPPO Watch X3 上直接提问、查资料、读公式。配置好模型后，手表自行联网请求服务，日常对话无需电脑或手机转发。历史对话保存在手表上，离线也能阅读。
+在 Android 圆屏或方屏手表上直接提问、查资料、读公式。配置好模型后，手表自行联网请求服务，日常对话无需电脑或手机转发。历史对话保存在手表上，离线也能阅读。
 
-**[下载最新版 APK](https://github.com/DING-HAO-RAN/Watch-AI/raw/refs/heads/main/dist/WatchAI.apk)** · [历史发布](https://github.com/DING-HAO-RAN/Watch-AI/releases/latest) · [配置示例](dist/provider.example.json) · [本地构建](#开发) · [许可条款](LICENSE)
+**[下载 Watch AI v1.6.2 APK](https://github.com/DING-HAO-RAN/Watch-AI/raw/refs/heads/main/dist/WatchAI.apk)** · [历史发布](https://github.com/DING-HAO-RAN/Watch-AI/releases) · [配置示例](dist/provider.example.json) · [本地构建](#开发) · [许可条款](LICENSE)
+
+## v1.6.2 回答方式
+
+默认回答会根据问题难度决定篇幅。屏幕大小只影响排版。解题时会说明公式选择依据、关键推导和中间结果，操作指导会交代前提、步骤和验证方法。
+
+升级会更新原有默认提示词，保留手动修改过的系统提示词和助手角色。需要简答时，选择「极简回答」或在本次提问中注明。点「＋ → 预览提示词」可查看当前设置。
 
 ## 手表实机截图
 
