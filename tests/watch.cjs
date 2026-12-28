@@ -156,6 +156,29 @@ for (const kind of Object.keys(P.presets)) {
       () => JSON.parse(last.body).messages[0].content,
     )
     assert.match(system, /保持独立判断/)
+    assert.match(system, /手表屏幕大小只影响排版/)
+    assert.match(system, /关键推导和中间结果/)
+    assert.deepEqual(
+      await p.evaluate(() => {
+        const old = {
+          system: lastSystem,
+          roles: [['通用助手', '优先回答问题本身，给出清晰结论和必要解释。']],
+        }
+        const custom = {
+          system: '自定义系统',
+          roles: [['通用助手', '自定义角色']],
+        }
+        applyPromptDefaults(old)
+        applyPromptDefaults(custom)
+        return [
+          old.system === systemDefault,
+          old.roles[0][1] === defaults[0][1],
+          custom.system,
+          custom.roles[0][1],
+        ]
+      }),
+      [true, true, '自定义系统', '自定义角色'],
+    )
     assert.doesNotMatch(system, /写入、删除或对外发送/)
     assert.equal(system, await p.evaluate(() => promptFor(thread)))
     await p.waitForSelector('.hljs')
