@@ -357,6 +357,12 @@ const MCP = (() => {
     pending: () => !!approval,
     panel,
     enabled,
+    available: (t) =>
+      !t.draw &&
+      ['chat', 'deep', 'work', 'codex', 'responses'].includes(
+        provider()?.kind,
+      ) &&
+      enabled(t).length > 0,
     prepare,
     definitions,
     execute,

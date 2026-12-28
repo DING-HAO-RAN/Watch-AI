@@ -152,6 +152,12 @@ for (const kind of Object.keys(P.presets)) {
     await p.fill('#question', '洛伦兹力为什么不做功？')
     await text('发送')
     await p.waitForSelector('.katex')
+    const system = await p.evaluate(
+      () => JSON.parse(last.body).messages[0].content,
+    )
+    assert.match(system, /保持独立判断/)
+    assert.doesNotMatch(system, /写入、删除或对外发送/)
+    assert.equal(system, await p.evaluate(() => promptFor(thread)))
     await p.waitForSelector('.hljs')
     assert.equal(
       JSON.parse(await p.evaluate(() => last.body)).thinking.type,
@@ -526,6 +532,7 @@ for (const kind of Object.keys(P.presets)) {
       prefs.memory = true
       Watch.request = (id, json) => {
         const sys = JSON.parse(JSON.parse(json).body).instructions
+        if (!sys.includes('保持独立判断')) throw Error('Missing guidance')
         const tag = sys.match(/<remember-[a-f0-9-]+>/)[0]
         receive(
           id,
@@ -598,6 +605,10 @@ for (const kind of Object.keys(P.presets)) {
     await text('保存')
     await click('.list button:has-text("Drive")')
     await click('.list button:has-text("本会话调用")')
+    assert.match(
+      await p.evaluate(() => promptFor(thread)),
+      /写入、删除或对外发送/,
+    )
     await click('.list button:has-text("notes.txt")')
     assert.match(await p.inputValue('#question'), /cloud note/)
     await text('发送')

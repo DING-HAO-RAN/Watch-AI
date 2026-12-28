@@ -45,6 +45,7 @@ adb -s SERIAL install -r WatchAI.apk
 | WorkBuddy 积分 | 模型列表显示目录基础倍率。用量统计显示实际返回的积分，可筛选会话或查看单次请求。＋ 表示仅统计已知部分，— 表示未知。 |
 | Codex 生图 | 选用支持生图的 Codex 模型，点「＋ → 本次生图」，输入描述后发送。这一次不联网搜索。点生成图片可缩放或保存到手表相册的 Pictures/WatchAI。 |
 | 看图或读文件 | 点「＋」添加图片、文本或 PDF。模型需支持相应输入，PDF 可用 Responses、Claude 或 Gemini。 |
+| 查看提示词 | 点「＋ → 预览提示词」。内置中文指引参考 [Codex CLI 通用提示词](https://github.com/openai/codex/blob/966b4b198f0ab6743ef3b98460abec5cd198d910/codex-rs/models-manager/prompt.md) 和 [模型指令](https://github.com/openai/codex/blob/966b4b198f0ab6743ef3b98460abec5cd198d910/codex-rs/models-manager/models.json)，与自定义系统提示词、助手角色和当前对话要求一起使用。 |
 | 定制回答 | 点助手名称切换学习、数学、物理等预设。「会话提示词」适用于当前对话，「＋」→「本次要求」只影响下一次提问。 |
 | 追问或换个思路 | 长按消息可引用、收藏或创建分支。生成时可随时停止，之后可重新生成。 |
 | 查找旧对话 | 从左上角菜单进入「历史记录」，搜索标题、正文或分类。右上角更多菜单可置顶、归档、导出 Markdown 或 JSON。 |
