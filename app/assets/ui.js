@@ -167,6 +167,7 @@ function tab(p) {
   render()
 }
 function back() {
+  if (Visual.closePlot()) return
   if (page === 'permission' && MCP.pending()) return MCP.decide(false)
   if (page === 'zoom') expanded = ''
   const anchor = page === 'read' ? readingAnchor($('.chat')) : null
@@ -730,6 +731,7 @@ function render() {
   if (['stats', 'detail', 'usage', 'requests', 'price'].includes(p))
     s += statsUI(p)
   face.classList.toggle('reading', p === 'read')
+  Visual.reset()
   face.innerHTML = s
   face.classList.toggle('with-bottom', square && !!$('.bottom'))
   if (p === 'chat' || p === 'read') mountChat()
@@ -842,6 +844,17 @@ function settingsUI() {
     route('providers', '服务商与密钥', 'models') +
       route('mcp', 'MCP 服务', 'models') +
       route('speech', '语音与朗读', 'mic') +
+      row(
+        'stats',
+        '可视化回答',
+        () => {
+          prefs.visual = !prefs.visual
+          savePrefs()
+          render()
+        },
+        prefs.visual ? '已开启' : '已关闭',
+        prefs.visual,
+      ) +
       route('shape', '屏幕形状', 'settings', shapes[prefs.shape || 'auto']) +
       route(
         'memory',

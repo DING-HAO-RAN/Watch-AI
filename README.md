@@ -2,9 +2,9 @@
 
 在 Android 圆屏或方屏手表上直接提问、查资料、读公式。配置好模型后，手表自行联网请求服务，日常对话无需电脑或手机转发。历史对话保存在手表上，离线也能阅读。
 
-**[下载 Watch AI v1.6.2 APK](https://github.com/DING-HAO-RAN/Watch-AI/raw/refs/heads/main/dist/WatchAI.apk)** · [历史发布](https://github.com/DING-HAO-RAN/Watch-AI/releases) · [配置示例](dist/provider.example.json) · [本地构建](#开发) · [许可条款](LICENSE)
+**[下载 Watch AI APK](https://github.com/DING-HAO-RAN/Watch-AI/raw/refs/heads/main/dist/WatchAI.apk)** · [历史发布](https://github.com/DING-HAO-RAN/Watch-AI/releases) · [配置示例](dist/provider.example.json) · [本地构建](#开发) · [许可条款](LICENSE)
 
-## v1.6.2 回答方式
+## 回答方式
 
 默认回答会根据问题难度决定篇幅。屏幕大小只影响排版。解题时会说明公式选择依据、关键推导和中间结果，操作指导会交代前提、步骤和验证方法。
 
@@ -68,6 +68,21 @@ adb -s SERIAL install -r WatchAI.apk
 - 轻点正文唤出工具栏，切换三档字号和紧凑、标准、舒适三种密度。点「退出」、左缘右滑或使用系统返回键离开阅读模式。
 - 支持 Markdown 标题、列表、引用、代码高亮、表格、Mermaid 和 SVG。宽公式、代码和表格可在局部横滑，点按可放大。
 - KaTeX 与数学字体随应用安装。支持 `$…$`、`$$…$$`、`\(…\)`、`\[…\]`，化学反应可写成 `$\ce{N2 + 3H2 <=> 2NH3}$`。无法解析的公式会保留源码。内嵌位图可直接显示，远程图片提供可复制的链接。
+
+### 可视化回答与 HTML
+
+打开「偏好设置 → 可视化回答」。默认关闭。开启后，「＋ → 预览提示词」会显示模型可用的图表格式。聊天记录保留原始代码，重新打开时按当前设置展示。
+
+| 想看什么 | 可以这样提问 | 手表操作 |
+| --- | --- | --- |
+| 流程图 | 用流程图说明水循环 | 点图放大，也可查看 Mermaid 源码 |
+| 示意图 | 用 SVG 画出凸透镜成像光路 | 点图放大，横向拖动查看细节 |
+| 数据图 | 把周一到周三的 10、18、7 次画成互动柱状图 | 点图读数，左右切换，查看数据、源码或全屏图表 |
+| HTML 演示 | 做一个能拖动滑块改变斜率的函数图像 | 点「运行 HTML」，在独立页面操作，点「重跑」复位，返回聊天查看源码 |
+
+<img src="docs/watch/interactive-chart.png" width="233" alt="圆屏模拟预览，点选柱状图显示当日读数">
+
+内置数据图支持单组折线、柱状、饼图，每张最多 32 项。格式错误时保留原文。HTML 必须使用标注为 `html` 的代码块，单个页面最多 20 万字符，可内联 CSS、JavaScript、Canvas 和 SVG。预览离线运行，不加载 CDN 或远程接口，无法使用聊天页原生桥。关闭页面后不保留运行状态。关闭可视化仍可阅读原有 Mermaid 和 SVG。
 
 ### 查看 Token 与费用
 

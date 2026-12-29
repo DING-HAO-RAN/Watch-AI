@@ -181,6 +181,7 @@ function promptFor(t) {
     MCP.available(t)
       ? '优先用相关工具查证，只传完成任务所需的信息。写入、删除或对外发送须有明确授权。用户拒绝后停止该操作，不换方式绕过。调用失败时先判断原因，避免重复执行可能已生效的操作。说明具体障碍和未完成部分。'
       : '',
+    prefs.visual && !t.draw ? Visual.instructions : '',
     Memory.prompt(t),
     t.session,
     t.once,

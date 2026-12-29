@@ -63,7 +63,9 @@ function messageHTML(m, i) {
     )
   const pending = m.pending && running?.id === m.id
   return (
-    '<div class="answer"' +
+    '<div class="answer' +
+    (pending ? ' streaming' : '') +
+    '"' +
     attrs +
     '>' +
     (m.think
@@ -76,7 +78,9 @@ function messageHTML(m, i) {
       : '') +
     '<div class="prose">' +
     (m.content
-      ? markdown(m.content)
+      ? markdown(
+          pending && prefs.visual ? Visual.streaming(m.content) : m.content,
+        )
       : pending
         ? m.think && !m.progress
           ? ''
@@ -104,52 +108,69 @@ async function decorate(box = $('.chat'), final = true) {
     if (!final) return
     for (const el of box.querySelectorAll('pre code:not([data-ready])')) {
       el.dataset.ready = 1
-      if (
-        el.classList.contains('language-mermaid') &&
-        el.textContent.length < 10000
-      ) {
-        await library('mermaid')
-        mermaid.initialize({
-          startOnLoad: false,
-          securityLevel: 'strict',
-          theme: 'dark',
-          flowchart: { htmlLabels: false },
-        })
-        const source = el.textContent
-        if (/%%\{|click\s|<|javascript:/i.test(source)) continue
-        mermaid.mermaidAPI.render(
-          'g' + Math.random().toString(36).slice(2),
-          source,
-          (svg) => {
-            el.parentElement.className = 'diagram'
-            el.innerHTML = DOMPurify.sanitize(svg, {
-              USE_PROFILES: { svg: true, svgFilters: true },
-              FORBID_TAGS: ['foreignObject', 'script', 'a'],
-            })
-          },
-        )
-      } else if (el.classList.contains('language-svg')) {
-        el.parentElement.className = 'diagram'
-        el.innerHTML = DOMPurify.sanitize(el.textContent, {
-          USE_PROFILES: { svg: true },
-          FORBID_TAGS: [
-            'style',
-            'foreignObject',
-            'a',
-            'use',
-            'image',
-            'animate',
-            'set',
-          ],
-          FORBID_ATTR: ['style', 'href', 'xlink:href'],
-        })
-      } else {
-        await library('highlight')
-        hljs.highlightElement(el)
-      }
+      const kind = ['chart', 'mermaid', 'svg', 'html'].find((k) =>
+        el.classList.contains('language-' + k),
+      )
+      if (prefs.visual && kind) {
+        if (el.closest('.answer')?.classList.contains('streaming')) {
+          delete el.dataset.ready
+          continue
+        }
+        Visual.queue(el, kind, renderCode)
+      } else await renderCode(el).catch(() => {})
     }
   } catch (e) {
     console.warn(e.message)
+  }
+}
+let diagramsReady = false
+async function renderCode(el) {
+  if (
+    el.classList.contains('language-mermaid') &&
+    el.textContent.length < 10000
+  ) {
+    await library('mermaid')
+    if (!el.isConnected) return
+    if (!diagramsReady)
+      mermaid.initialize({
+        startOnLoad: false,
+        securityLevel: 'strict',
+        theme: 'dark',
+        flowchart: { htmlLabels: false },
+      })
+    diagramsReady = true
+    const source = el.textContent
+    if (/%%\{|click\s|<|javascript:/i.test(source)) return
+    mermaid.mermaidAPI.render(
+      'g' + Math.random().toString(36).slice(2),
+      source,
+      (svg) => {
+        el.parentElement.className = 'diagram'
+        el.innerHTML = DOMPurify.sanitize(svg, {
+          USE_PROFILES: { svg: true, svgFilters: true },
+          FORBID_TAGS: ['foreignObject', 'script', 'a'],
+        })
+      },
+    )
+  } else if (el.classList.contains('language-svg')) {
+    el.parentElement.className = 'diagram'
+    el.innerHTML = DOMPurify.sanitize(el.textContent, {
+      USE_PROFILES: { svg: true },
+      FORBID_TAGS: [
+        'style',
+        'foreignObject',
+        'a',
+        'use',
+        'image',
+        'animate',
+        'set',
+      ],
+      FORBID_ATTR: ['style', 'href', 'xlink:href'],
+    })
+  } else {
+    if (el.textContent.length > 50000) return
+    await library('highlight')
+    hljs.highlightElement(el)
   }
 }
 function refreshMessage(t, done = false) {
@@ -158,6 +179,7 @@ function refreshMessage(t, done = false) {
     i = t.messages.length - 1,
     m = t.messages[i],
     node = el.lastElementChild
+  node.classList.toggle('streaming', !done)
   const stick = follow,
     y = el.scrollTop
   const template = document.createElement('template')
@@ -328,13 +350,18 @@ face.addEventListener('click', (e) => {
     held = false
     return
   }
+  if (e.target.closest('.plot-focus')) return
   let target = e.target,
     button = target.closest('button[data-action]')
   if (button) {
     trigger(actions[button.dataset.action])
     return
   }
-  if (target.closest('summary')) return
+  if (
+    target.closest('summary') ||
+    (target.closest('.visual') && !target.closest('pre'))
+  )
+    return
   let article = target.closest('[data-msg]')
   if (!article) return
   if (target.closest('a')) {
@@ -366,7 +393,7 @@ face.onpointerdown = (e) => {
   touch = [
     e.clientX,
     e.clientY,
-    e.target.closest('table,pre,.equation,.inline-eq,.big'),
+    e.target.closest('table,pre,.equation,.inline-eq,.big,.visual'),
   ]
   let a = e.target.closest('[data-msg]')
   if (a)

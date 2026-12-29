@@ -101,6 +101,7 @@ public class Main extends Activity {
     }
     protected void onDestroy(){
         alive=false;
+        if(preview!=null)preview.dismiss();
         if(editor!=null)editor.dismiss();
         if(tts!=null)tts.shutdown();
         releaseMic();
@@ -143,8 +144,18 @@ public class Main extends Activity {
         finally{releaseMic();}
     }
     public void onPause(){js("if(typeof save==='function'){thread.pos=position;save()}");super.onPause();}
+    HtmlPreview preview;
     WatchEditor editor;
     class Bridge{
+        @JavascriptInterface public void previewHtml(String source,boolean square){
+            if(source==null||source.length()>200000)return;
+            runOnUiThread(()->{
+                if(!alive||preview!=null)return;
+                preview=new HtmlPreview(Main.this,source,square);
+                preview.setOnDismissListener(d->preview=null);
+                preview.show();
+            });
+        }
         @JavascriptInterface public boolean isRound(){return getResources().getConfiguration().isScreenRound();}
         @JavascriptInterface public void edit(int token,String text,String type,boolean square){
             runOnUiThread(()->{

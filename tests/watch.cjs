@@ -805,6 +805,7 @@ for (const kind of Object.keys(P.presets)) {
     assert.equal(await p.locator('#face.square').count(), 1)
     await text('圆屏')
     assert.equal(await p.locator('#face.square').count(), 0)
+    await require('./visual.cjs')(p)
     assert.deepEqual(errors, [])
     console.log('PASS')
   } finally {
