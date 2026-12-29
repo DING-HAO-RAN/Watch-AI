@@ -2,7 +2,9 @@
 
 在 Android 圆屏或方屏手表上直接提问、查资料、读公式。配置好模型后，手表自行联网请求服务，日常对话无需电脑或手机转发。历史对话保存在手表上，离线也能阅读。
 
-**[下载 Watch AI v1.7.1 APK](https://github.com/DING-HAO-RAN/Watch-AI/releases/download/v1.7.1/WatchAI.apk)** · [仓库备用下载](https://github.com/DING-HAO-RAN/Watch-AI/raw/refs/heads/main/dist/WatchAI.apk) · [历史发布](https://github.com/DING-HAO-RAN/Watch-AI/releases) · [配置示例](dist/provider.example.json) · [本地构建](#开发) · [许可条款](LICENSE)
+**[下载 Watch AI v1.10.0 APK](https://github.com/DING-HAO-RAN/Watch-AI/releases/download/v1.10.0/WatchAI.apk)** · [仓库备用下载](https://github.com/DING-HAO-RAN/Watch-AI/raw/refs/heads/main/dist/WatchAI.apk) · [历史发布](https://github.com/DING-HAO-RAN/Watch-AI/releases) · [配置示例](dist/provider.example.json) · [本地构建](#开发) · [许可条款](LICENSE)
+
+在[显示与操作](#角色主题与自定义壁纸)里选择 Codex 龙娘、Gemini 猫娘或 DeepSeek 鲸娘，也可以用 Codex 生成自己的壁纸。打开[账号与额度](#账号与额度)，按用户名查看 WorkBuddy 剩余积分和 Codex 限额。
 
 在[用量统计](#查看-token-与费用)里点「趋势」，查看近七天的 Token、费用、积分和请求次数。想在回答中操作图表或运行 HTML，可在偏好设置中开启[可视化回答](#可视化回答与-html)。
 
@@ -39,6 +41,8 @@
 点「自定义壁纸」，确认已登录 Codex 且网络可用。选择账号和模型，填入画面描述，确认额度提示后生成。仅发送描述与构图要求，不附聊天或记忆。预览后点「应用这张壁纸」替换本机保存的自定义壁纸，放弃预览可保留旧图。壁纸不随聊天备份导出。
 
 ## 应用更新
+
+使用 v1.7.1 或更早版本时，请先下载本页顶部的 APK 覆盖安装。保留原应用即可继续使用已有对话和设置。
 
 从 v1.8.0 起，打开「偏好设置 → 应用更新」可手动检查 GitHub 正式版或关闭自动更新。默认每天首次联网打开时检查一次。Wi-Fi 下自动下载安装包，使用其他网络时需点「下载」确认。更新提示出现后，在此页点「安装」，首次使用按系统提示允许 Watch AI 安装应用，再确认覆盖安装。
 
