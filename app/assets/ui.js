@@ -50,7 +50,7 @@ const names = {
   prompts: '提示词预览',
   read: '阅读',
   requests: '请求记录',
-  price: '消费分析',
+  price: '近七天趋势',
   phrases: '快捷短语',
 }
 let page = 'new',
@@ -733,6 +733,7 @@ function render() {
   face.classList.toggle('reading', p === 'read')
   Visual.reset()
   face.innerHTML = s
+  if (p === 'price') mountTrend()
   face.classList.toggle('with-bottom', square && !!$('.bottom'))
   if (p === 'chat' || p === 'read') mountChat()
   if (typeof Watch.edit === 'function')

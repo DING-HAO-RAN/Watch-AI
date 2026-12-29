@@ -160,38 +160,6 @@ small {
 .answer {
   margin-bottom: 22px;
 }
-.ring {
-  width: 244px;
-  height: 244px;
-  border-radius: 50%;
-  margin: 5px auto 13px;
-  display: grid;
-  place-items: center;
-}
-.ring div {
-  background: black;
-  width: 214px;
-  height: 214px;
-  border-radius: 50%;
-  display: grid;
-  align-content: center;
-  font: 600 43px Arial;
-  letter-spacing: -1px;
-}
-.ring small {
-  letter-spacing: 0;
-}
-.legend {
-  font-size: 19px;
-  display: flex;
-  justify-content: center;
-  gap: 14px;
-}
-.legend b {
-  display: block;
-  font: 21px Arial;
-  margin-top: 4px;
-}
 .field {
   width: 340px;
   padding: 16px 22px;
@@ -247,14 +215,6 @@ textarea {
 .bar {
   width: 272px;
 }
-.ring {
-  width: 228px;
-  height: 228px;
-}
-.ring div {
-  width: 200px;
-  height: 200px;
-}
 .list:not(.chat) {
   height: 278px;
   width: 338px;
@@ -277,9 +237,7 @@ textarea {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.legend {
-  gap: 19px;
-}
+
 .note {
   overflow-wrap: anywhere;
 }

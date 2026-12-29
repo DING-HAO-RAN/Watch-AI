@@ -10,9 +10,9 @@
 
 升级会更新原有默认提示词，保留手动修改过的系统提示词和助手角色。需要简答时，选择「极简回答」或在本次提问中注明。点「＋ → 预览提示词」可查看当前设置。
 
-## 手表实机截图
+## 手表界面
 
-| 新对话 | 公式阅读 | Token 用量 |
+| 新对话 | 公式阅读 | Token 用量（模拟数据） |
 | :---: | :---: | :---: |
 | ![选择助手、思考强度和自动搜索](docs/watch/new.png) | ![圆锥曲线方程与根式](docs/watch/math.png) | ![输入缓存命中、未命中和输出的占比](docs/watch/usage.png) |
 
@@ -88,7 +88,11 @@ adb -s SERIAL install -r WatchAI.apk
 
 价目表随安装包离线使用。在项目根目录运行 `./tools/update-prices.ps1` 后重新构建即可刷新 [Models.dev](https://models.dev/api.json)、[LiteLLM](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json) 和 [美元汇率](https://www.exchangerate-api.com/) 快照。[DeepSeek](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) 的 Flash 和 V4 Pro 使用人民币时段价，按北京时间工作日估算，未扣除法定节假日。已记录的金额保留，缺价历史按现有价格补算。仅估算 Token，不含图片、搜索等单独收费项目。
 
+<img src="docs/watch/trend.png" width="233" alt="近七天用量趋势，圆屏模拟数据">
+
 进入「用量统计」，点时间切换统计范围，点圆环查看明细。多轮搜索产生的模型调用按回答汇总，单条详情保留各轮原始用量。
+
+点「趋势」查看含今天在内的七个自然日，切换 Token、预估费用、WorkBuddy 积分或请求次数。点折线上的日期查看当天数值，点「排行」查看模型或服务商排名，再点一项查看明细。没有请求的日期记为零，数据未知时折线断开。
 
 | 显示项 | 如何理解 |
 | --- | --- |

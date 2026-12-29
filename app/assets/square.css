@@ -92,21 +92,6 @@
   top: 36vh;
 }
 @media (max-height: 440px) {
-  .square .ring {
-    width: min(228px, calc(100vh - 196px));
-    height: min(228px, calc(100vh - 196px));
-    margin-bottom: 4px;
-  }
-  .square .ring div {
-    width: min(204px, calc(100vh - 214px));
-    height: min(204px, calc(100vh - 214px));
-  }
-  .square .ring .estimate,
-  .square .ring .credits {
-    font-size: 15px;
-    line-height: 18px;
-    margin-top: 2px;
-  }
   .square .levels button {
     height: 13vh;
   }

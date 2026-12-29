@@ -298,28 +298,6 @@ textarea#question {
   width: max-content;
   text-align: left;
 }
-.ring {
-  margin-top: 0;
-}
-.legend {
-  gap: 11px;
-  font-size: 18px;
-}
-.legend b {
-  font-size: 18px;
-}
-.ring div {
-  font-size: 36px;
-  justify-items: center;
-}
-.ring small {font-size:17px;color:var(--dim)}
-.ring .estimate,.ring .credits {
-  font: 18px/24px sans-serif;
-  letter-spacing: 0;
-  white-space: nowrap;
-}
-.ring .estimate {color:var(--blue); margin-top:6px}
-.ring .credits {color:#68dfc4}
 .levels {
   margin-top: 9px;
 }
@@ -342,26 +320,11 @@ textarea#question {
 .field {
   margin: 4px auto;
 }
-.metrics {
-  display: flex;
-  align-items: end;
-  height: 92px;
-  gap: 8px;
-  justify-content: center;
-  margin-top: 15px;
-}
-.metrics i {
-  width: 26px;
-  background: #87baff;
-  border-radius: 8px 8px 1px 1px;
-}
 @supports not (inset: 0) {
   .dock button + button,
   .row > span,
   .chip svg + span {
     margin-left: 9px;
   }
-  .legend span + span {
-    margin-left: 12px;
-  }
+
 }
