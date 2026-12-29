@@ -3,6 +3,10 @@ if (!String.prototype.replaceAll)
     return a instanceof RegExp ? this.replace(a, b) : this.split(a).join(b)
   }
 const paths = {
+  moon: 'M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11M17 3v6m-3-3h6',
+  pulse: 'M2 12h5l3-8 4 16 3-8h5',
+  pin: 'M9 3h6l1 7 3 3v2H5v-2l3-3zM12 15v6',
+  stop: 'M6 6H18V18H6Z',
   new: 'M12 5v14M5 12h14',
   menu: 'M4 7h16M4 12h12M4 17h16',
   back: 'M15 5l-7 7 7 7',
@@ -30,21 +34,3 @@ const icon = (k) =>
   '" stroke-linecap="round" stroke-linejoin="round"><path d="' +
   paths[k] +
   '"/></svg>'
-function wave() {
-  let s =
-    '<svg class="wave" viewBox="0 0 420 122"><defs><linearGradient id="ice"><stop stop-color="#3b72ff" stop-opacity="0"/><stop offset=".32" stop-color="#508eff"/><stop offset=".55" stop-color="#d4faff"/><stop offset=".76" stop-color="#80abff"/><stop offset="1" stop-color="#326eff" stop-opacity="0"/></linearGradient></defs>'
-  for (let i = 0; i < 42; i++) {
-    let t = i / 41
-    s +=
-      '<path d="M0 65 C95 65 90 ' +
-      (8 + 108 * t) +
-      ' 155 ' +
-      (40 + 45 * t) +
-      ' S228 ' +
-      (144 - 182 * t) +
-      ' 279 ' +
-      (69 - 25 * t) +
-      ' S350 66 420 61" fill="none" stroke="url(#ice)" opacity=".64"/>'
-  }
-  return s + '</svg>'
-}

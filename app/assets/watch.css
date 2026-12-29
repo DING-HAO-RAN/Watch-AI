@@ -43,7 +43,7 @@ button:active {
   filter: brightness(1.45);
   transform: scale(0.96);
 }
-button svg, .wave, .row > svg {
+button svg, .row > svg {
   width: 1.22em;
   height: 1.22em;
   flex: none;

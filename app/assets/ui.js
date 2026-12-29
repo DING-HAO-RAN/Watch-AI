@@ -18,6 +18,7 @@ const names = {
   models: '切换模型',
   choices: '选择',
   settings: '偏好设置',
+  appearance: '显示与操作',
   updates: '应用更新',
   shape: '屏幕形状',
   providers: '服务商',
@@ -78,7 +79,10 @@ let page = 'new',
 function notice(s) {
   $('#toast').textContent = s
   clearTimeout(timer)
-  timer = setTimeout(() => ($('#toast').textContent = ''), 1900)
+  timer = setTimeout(
+    () => ($('#toast').textContent = ''),
+    Math.min(5200, 1700 + String(s).length * 64),
+  )
 }
 function fail(e) {
   notice(e.message || String(e))
@@ -291,6 +295,11 @@ function isSquare() {
 }
 function render() {
   const square = isSquare()
+  const settingsTop =
+    face.dataset.page === page && page === 'settings'
+      ? $('.list')?.scrollTop
+      : 0
+  applyAppearance(page)
   face.classList.toggle('square', square)
   $('#toast').textContent = ''
   actions = []
@@ -335,7 +344,7 @@ function render() {
           btn(
             '<span>' + esc(selected()) + '</span>' + icon('down'),
             () => go('models'),
-            'model',
+            running ? 'model responding' : 'model',
           ) +
           ib(
             p === 'new' ? 'history' : 'more',
@@ -350,7 +359,9 @@ function render() {
       '</div>'
   if (p === 'new')
     s +=
-      wave() +
+      '<div class="sky-space">' +
+      (prefs.scene === 'black' ? icon('moon') : '') +
+      '</div>' +
       '<div class="greet">' +
       (thread.temp ? '临时对话' : '想聊点什么？') +
       '</div>' +
@@ -370,7 +381,12 @@ function render() {
         route('models') +
         route('assist') +
         route('stats') +
-        route('settings', '偏好设置', 'settings', updateInfo.latest ? updateLabel() : '') +
+        route(
+          'settings',
+          '偏好设置',
+          'settings',
+          updateInfo.latest ? updateLabel() : '',
+        ) +
         row('chat', '临时对话', () => createChat(true), '离开后不保存正文') +
         row('back', '退出应用', () => Watch.close()),
     )
@@ -394,7 +410,7 @@ function render() {
         'type',
       ) +
       (running
-        ? btn('■', stop, 'primary', '停止生成')
+        ? ib('stop', stop, '停止生成', 'primary stop')
         : ib('mic', Speech.begin, '录音', 'primary')) +
       '</div>'
   if (p === 'effort')
@@ -709,6 +725,7 @@ function render() {
     s += MCP.panel(p)
   if (p === 'memory') s += Memory.panel()
   if (p === 'settings') s += settingsUI()
+  if (p === 'appearance') s += appearanceUI()
   if (p === 'updates') s += updatesUI()
   if (p === 'shape')
     s += list(
@@ -735,6 +752,7 @@ function render() {
   face.classList.toggle('reading', p === 'read')
   Visual.reset()
   face.innerHTML = s
+  if (settingsTop) $('.list').scrollTop = settingsTop
   if (p === 'price') mountTrend()
   face.classList.toggle('with-bottom', square && !!$('.bottom'))
   if (p === 'chat' || p === 'read') mountChat()
@@ -777,7 +795,7 @@ function historyRows() {
       .slice(historyPage * 25, historyPage * 25 + 25)
       .map((x) =>
         row(
-          x.pin ? 'check' : 'chat',
+          x.pin ? 'pin' : 'chat',
           x.title,
           () => chooseThread(x),
           [x.folder, date(x.time)].filter(Boolean).join(' · '),
@@ -844,10 +862,18 @@ function messageMenu() {
 }
 function settingsUI() {
   return list(
-    route('providers', '服务商与密钥', 'models') +
+    route(
+      'appearance',
+      '显示与操作',
+      'moon',
+      (backgrounds[prefs.scene] || '星夜') + ' · 字号与触感',
+    ) +
+      route('providers', '服务商与密钥', 'models') +
       route('mcp', 'MCP 服务', 'models') +
       route('speech', '语音与朗读', 'mic') +
-      (Watch.update ? route('updates', '应用更新', 'settings', updateLabel()) : '') +
+      (Watch.update
+        ? route('updates', '应用更新', 'settings', updateLabel())
+        : '') +
       row(
         'stats',
         '可视化回答',
@@ -896,16 +922,6 @@ function settingsUI() {
       route('assist') +
       route('data', '数据管理', 'archive') +
       route('phrases', '快捷短语', 'chat') +
-      row(
-        'chat',
-        '正文字号',
-        () => {
-          prefs.size = (prefs.size + 1) % 3
-          savePrefs()
-          render()
-        },
-        ['小', '中', '大'][prefs.size],
-      ) +
       row(
         'history',
         '上下文轮数',

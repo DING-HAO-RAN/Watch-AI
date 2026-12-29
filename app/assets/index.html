@@ -4,7 +4,7 @@
   <meta name="viewport" content="width=466,user-scalable=no" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; media-src data:; font-src 'self'; object-src 'none';base-uri 'none';frame-src 'none'"
+    content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src data:; font-src 'self'; object-src 'none';base-uri 'none';frame-src 'none'"
   />
   <title>Watch AI</title>
   <link rel="stylesheet" href="style.css" /><link
@@ -19,9 +19,10 @@
   <link rel="stylesheet" href="square.css" />
   <link rel="stylesheet" href="visual.css" />
   <link rel="stylesheet" href="stats.css" />
+  <link rel="stylesheet" href="night.css" />
   <body>
     <main id="face"></main>
-    <div id="toast"></div>
+    <div id="toast" role="status"></div>
     <script src="art.js"></script>
     <script src="marked.min.js"></script>
     <script src="purify.min.js"></script>
@@ -32,6 +33,7 @@
     <script src="mcp.js"></script>
     <script src="speech.js"></script>
     <script src="network.js"></script>
+    <script src="appearance.js"></script>
     <script src="ui.js"></script>
     <script src="providers.js"></script>
     <script src="stats.js"></script>

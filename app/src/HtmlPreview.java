@@ -52,7 +52,7 @@ final class HtmlPreview extends Dialog {
             Button button=new Button(host);
             button.setText(label);
             button.setTextSize(13);
-            button.setTextColor(0xffa3ccff);
+            button.setTextColor(0xffdcc5ff);
             button.setOnClickListener(v->{if(label.equals("返回"))dismiss();else runPage();});
             bar.addView(button,width*29/100,width/7);
         }

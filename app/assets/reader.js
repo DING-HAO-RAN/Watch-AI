@@ -94,9 +94,13 @@ function messageHTML(m, i) {
     Memory.badge(m) +
     Search.citations(m) +
     '<div class="status">' +
+    (pending ? '<b>生成中</b>' : '') +
+    '<span>' +
     esc(m.model) +
+    '</span>' +
     (m.star ? ' ★' : '') +
-    '　•••</div></div>'
+    icon('more') +
+    '</div></div>'
   )
 }
 async function decorate(box = $('.chat'), final = true) {
@@ -216,6 +220,7 @@ function refreshMessage(t, done = false) {
   node.append(...Array.from(next.childNodes))
   decorate(prev, done)
   if (done && page === 'chat') {
+    $('.bar .model')?.classList.remove('responding')
     const stopButton = $('.dock .primary')
     if (stopButton)
       stopButton.outerHTML = ib('mic', Speech.begin, '录音', 'primary')
@@ -350,6 +355,7 @@ face.addEventListener('click', (e) => {
     held = false
     return
   }
+  if (e.target.closest('button,summary')) tactile()
   if (e.target.closest('.plot-focus')) return
   let target = e.target,
     button = target.closest('button[data-action]')
@@ -399,6 +405,7 @@ face.onpointerdown = (e) => {
   if (a)
     holdTimer = setTimeout(() => {
       held = true
+      tactile(true)
       openMessage(+a.dataset.msg)
     }, 550)
 }

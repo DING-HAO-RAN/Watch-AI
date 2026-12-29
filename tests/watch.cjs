@@ -140,6 +140,38 @@ for (const kind of Object.keys(P.presets)) {
       text = (s) => p.getByText(s, { exact: true }).first().click()
     const shot = (name) => p.screenshot({ path: '.build/' + name + '.png' })
     await shot('first')
+    await p.evaluate(() => {
+      window.pulses = 0
+      Watch.haptic = () => window.pulses++
+    })
+    await click('.bar button')
+    await shot('home')
+    await text('偏好设置')
+    await shot('settings')
+    await click('.row:has-text("显示与操作")')
+    await shot('appearance')
+    await text('加深背景')
+    await shot('deep')
+    assert.equal(await p.locator('#face').getAttribute('data-scene'), 'deep')
+    assert((await p.evaluate(() => window.pulses)) > 0)
+    await click('.row:has-text("触感反馈")')
+    const before = await p.evaluate(() => window.pulses)
+    await text('纯黑阅读')
+    assert.equal(await p.evaluate(() => window.pulses), before)
+    await p.reload()
+    assert.equal(
+      await p
+        .locator('#face')
+        .evaluate((el) => getComputedStyle(el).backgroundImage),
+      'none',
+    )
+    await shot('black')
+    await click('.bar button')
+    await text('偏好设置')
+    await click('.row:has-text("显示与操作")')
+    await text('星夜')
+    await click('.row:has-text("触感反馈")')
+    await p.reload()
     await click('.model')
     await text('添加服务商')
     await text('DeepSeek')

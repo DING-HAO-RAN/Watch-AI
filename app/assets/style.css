@@ -41,12 +41,6 @@
 .bar button:first-child {
   color: var(--blue);
 }
-.wave {
-  width: 420px;
-  height: 122px;
-  display: block;
-  margin: 14px auto 0;
-}
 .greet {
   font-size: 32px;
   font-weight: 600;

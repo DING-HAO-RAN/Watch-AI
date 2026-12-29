@@ -37,9 +37,9 @@ final class WatchEditor extends Dialog {
         input.setText(text);
         input.setSelection(input.length());
         GradientDrawable bg=new GradientDrawable();
-        bg.setColor(0xff171e29);
+        bg.setColor(0xff211c30);
         bg.setCornerRadius(width*.06f);
-        bg.setStroke(2,0xff94bfff);
+        bg.setStroke(2,0xffb898ed);
         input.setBackground(bg);
         int pad=width/24;
         input.setPadding(pad,pad,pad,pad);
@@ -48,7 +48,7 @@ final class WatchEditor extends Dialog {
         for(String label:new String[]{"取消","完成"}){
             Button button=new Button(activity);
             button.setText(label);
-            button.setTextColor(label.equals("完成")?0xffa3ccff:0xffced4df);
+            button.setTextColor(label.equals("完成")?0xffdbc5ff:0xffd9d2e5);
             button.setTextSize(12);
             button.setOnClickListener(v->{if(label.equals("完成"))commit();else cancel();});
             buttons.addView(button,width*(square?42:28)/100,width/6);

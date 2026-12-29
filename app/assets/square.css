@@ -82,10 +82,6 @@
 .square textarea#question {
   height: calc(100% - 252px);
 }
-.square .wave {
-  max-width: 92%;
-  height: clamp(74px, calc(50vh - 108px), 206px);
-}
 .square + #toast {
   width: 90vw;
   left: 5vw;

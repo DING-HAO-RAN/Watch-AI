@@ -79,7 +79,7 @@ public class Main extends Activity {
                 String url=req.getUrl().toString();
                 if(url.startsWith(ROOT)&&!url.contains("..")){
                     String f=url.substring(ROOT.length());
-                    String mime=f.endsWith(".js")?"application/javascript":f.endsWith(".css")?"text/css":f.endsWith(".woff2")?"font/woff2":"text/html";
+                    String mime=f.endsWith(".webp")?"image/webp":f.endsWith(".js")?"application/javascript":f.endsWith(".css")?"text/css":f.endsWith(".woff2")?"font/woff2":"text/html";
                     try{return new WebResourceResponse(mime,"UTF-8",getAssets().open(f));}catch(Exception ignored){}
                 }
                 return new WebResourceResponse("text/plain","UTF-8",null);
@@ -155,6 +155,11 @@ public class Main extends Activity {
     HtmlPreview preview;
     WatchEditor editor;
     class Bridge{
+        @JavascriptInterface public void haptic(boolean hold){
+            runOnUiThread(()->{
+                if(alive && resumed)web.performHapticFeedback(hold?HapticFeedbackConstants.LONG_PRESS:HapticFeedbackConstants.CLOCK_TICK);
+            });
+        }
         @JavascriptInterface public void update(String action){updates.action(action);}
         @JavascriptInterface public void previewHtml(String source,boolean square){
             if(source==null||source.length()>200000)return;
