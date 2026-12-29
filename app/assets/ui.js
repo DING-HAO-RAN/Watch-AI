@@ -275,6 +275,7 @@ function openEditor(el) {
     el.value,
     el.id === 'key' || el.type === 'password' ? 'key' : el.type,
     isSquare(),
+    !!prefs.spaceBreak,
   )
 }
 function finishEdit(token, value) {

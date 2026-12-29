@@ -56,6 +56,13 @@ function appearanceUI() {
         !!prefs.denseHistory,
       ) +
       row(
+        'chat',
+        '三空格换行',
+        () => set('spaceBreak', !prefs.spaceBreak),
+        prefs.spaceBreak ? '已开启 · 仅多行输入' : '已关闭',
+        !!prefs.spaceBreak,
+      ) +
+      row(
         'pulse',
         '触感反馈',
         () => set('haptics', prefs.haptics === false),

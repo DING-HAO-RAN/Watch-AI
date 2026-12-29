@@ -4,6 +4,8 @@ import android.app.Dialog;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.text.InputType;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.*;
 import android.view.inputmethod.*;
 import android.widget.*;
@@ -14,7 +16,7 @@ final class WatchEditor extends Dialog {
     private final EditText input;
     private final int token;
 
-    WatchEditor(Main activity, int id, String text, String type, boolean square) {
+    WatchEditor(Main activity, int id, String text, String type, boolean square, boolean spaceBreak) {
         super(activity, android.R.style.Theme_Material_NoActionBar_Fullscreen);
         host=activity;
         token=id;
@@ -36,6 +38,7 @@ final class WatchEditor extends Dialog {
         input.setImeOptions(EditorInfo.IME_ACTION_DONE|EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         input.setText(text);
         input.setSelection(input.length());
+        if(spaceBreak && type.equals("textarea"))input.addTextChangedListener(new SpaceBreak());
         GradientDrawable bg=new GradientDrawable();
         bg.setColor(0xff211c30);
         bg.setCornerRadius(width*.06f);
@@ -63,6 +66,22 @@ final class WatchEditor extends Dialog {
             return true;
         });
         input.requestFocus();
+    }
+    private static final class SpaceBreak implements TextWatcher {
+        private int next=-1, spaces;
+        public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+        public void onTextChanged(CharSequence s,int start,int before,int count){
+            if(start!=next || before!=0)spaces=0;
+            next=start+count;
+            // Count only adjacent single insertions, never indentation in a pasted block.
+            if(before==0 && count==1 && s.charAt(start)==' ')spaces++;
+            else spaces=0;
+        }
+        public void afterTextChanged(Editable s){
+            if(spaces!=3)return;
+            spaces=0;
+            if(BaseInputConnection.getComposingSpanStart(s)<0)s.replace(next-3,next,"\n");
+        }
     }
     private boolean opened;
     @Override public void onWindowFocusChanged(boolean focused){

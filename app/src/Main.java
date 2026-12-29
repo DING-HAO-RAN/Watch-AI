@@ -172,10 +172,10 @@ public class Main extends Activity {
             });
         }
         @JavascriptInterface public boolean isRound(){return getResources().getConfiguration().isScreenRound();}
-        @JavascriptInterface public void edit(int token,String text,String type,boolean square){
+        @JavascriptInterface public void edit(int token,String text,String type,boolean square,boolean spaceBreak){
             runOnUiThread(()->{
                 if(!alive||(editor!=null&&editor.isShowing()))return;
-                editor=new WatchEditor(Main.this,token,text,type,square);
+                editor=new WatchEditor(Main.this,token,text,type,square,spaceBreak);
                 editor.setOnDismissListener(d->{if(editor==d)editor=null;});
                 editor.show();
             });

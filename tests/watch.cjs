@@ -80,7 +80,7 @@ for (const kind of Object.keys(P.presets)) {
   assert(req.body.includes('QUESTION') && req.body.includes('SYS'))
 }
 ;(async () => {
-  let b = await chromium.launch({ channel: 'msedge', args: ['--disable-gpu'] })
+  let b = await chromium.launch({ channel: 'msedge', args: ['--disable-gpu', '--disable-webgl2', '--enable-unsafe-swiftshader'] })
   try {
     let p = await b.newPage({ viewport: { width: 466, height: 466 } }),
       errors = []
@@ -186,6 +186,7 @@ for (const kind of Object.keys(P.presets)) {
     await shot('settings')
     await click('.row:has-text("显示与操作")')
     await shot('appearance')
+    await click('.row:has-text("三空格换行"):has-text("已关闭")')
     await text('加深背景')
     await shot('deep')
     assert.equal(await p.locator('#face').getAttribute('data-scene'), 'deep')
@@ -205,6 +206,7 @@ for (const kind of Object.keys(P.presets)) {
     await click('.bar button')
     await text('偏好设置')
     await click('.row:has-text("显示与操作")')
+    await click('.row:has-text("三空格换行"):has-text("已开启")')
     await text('星夜')
     await click('.row:has-text("触感反馈")')
     await p.reload()
