@@ -18,6 +18,7 @@ const names = {
   models: '切换模型',
   choices: '选择',
   settings: '偏好设置',
+  accounts: '账号与额度',
   appearance: '显示与操作',
   updates: '应用更新',
   shape: '屏幕形状',
@@ -381,6 +382,7 @@ function render() {
         route('models') +
         route('assist') +
         route('stats') +
+        route('accounts', '账号与额度', 'stats') +
         route(
           'settings',
           '偏好设置',
@@ -726,6 +728,7 @@ function render() {
   if (p === 'memory') s += Memory.panel()
   if (p === 'settings') s += settingsUI()
   if (p === 'appearance') s += appearanceUI()
+  if (p === 'accounts') s += quotaUI()
   if (p === 'updates') s += updatesUI()
   if (p === 'shape')
     s += list(
@@ -868,6 +871,7 @@ function settingsUI() {
       'moon',
       (backgrounds[prefs.scene] || '星夜') + ' · 字号与触感',
     ) +
+      route('accounts', '账号与额度', 'stats') +
       route('providers', '服务商与密钥', 'models') +
       route('mcp', 'MCP 服务', 'models') +
       route('speech', '语音与朗读', 'mic') +

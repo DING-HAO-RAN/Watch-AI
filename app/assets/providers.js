@@ -70,6 +70,8 @@ async function workLogin(target) {
           ).data || a
       } catch (e) {}
       p.uid = String(profile.uid || profile.userId || a.uid || '')
+      p.username =
+        profile.nickname || profile.nickName || profile.name || a.nickname
       p.domain = profile.domain || a.domain || target?.domain
       p.enterpriseId = profile.enterpriseId || target?.enterpriseId
       if (base.endsWith('.ai')) p.base = base + '/v2'
@@ -273,13 +275,13 @@ function modelRow({ x, m }, nested = false) {
   const supplier = nested && prefs.grouping === 1
   return row(
     'models',
-    supplier ? x.name : m,
+    supplier ? accountLabel(x) : m,
     () => {
       selectModel(x, m)
       if (nested) stack.pop()
       back()
     },
-    (supplier ? m : x.name) +
+    (supplier ? m : accountLabel(x)) +
       (x.kind === 'work'
         ? ' · ' +
           (typeof x.rates?.[m] === 'number' ? x.rates[m] + '×' : '倍率未知')
@@ -300,7 +302,7 @@ function modelList() {
     const byModel = prefs.grouping === 1
     return row(
       'models',
-      byModel ? key : key.name,
+      byModel ? key : accountLabel(key),
       () => {
         choices = items
         go('choices')
@@ -330,11 +332,12 @@ function providerUI(p) {
   if (p === 'providers')
     return list(
       route('add', '添加服务商', 'new') +
+        route('accounts', '账号与额度', 'stats') +
         providers
           .map((x) =>
             row(
               'models',
-              x.name,
+              accountLabel(x),
               () => editProvider(x),
               x.models.length + ' 个模型',
             ),

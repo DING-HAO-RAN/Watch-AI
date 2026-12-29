@@ -398,6 +398,16 @@ label,
   font-size: 21px;
   line-height: 1.4;
 }
+.quotas .row span,
+.quotas .row small,
+[data-page='providers'] .row span {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.quotas .row small {
+  line-height: 1.5;
+  color: var(--live);
+}
 .scenes {
   display: flex;
   justify-content: space-around;

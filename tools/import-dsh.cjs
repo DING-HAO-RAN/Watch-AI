@@ -14,38 +14,41 @@ function files(dir) {
         .map((n) => JSON.parse(read(path.join(dir, n))))
     : []
 }
-function collect() {
+function collect(cnOnly) {
   const accounts = []
-  const vault = yaml.load(read(path.join(root, '.credentials.yaml')))
-  const data = Object.values(vault).find(
-    (x) => x?.['codex-subscription/accounts'],
-  )?.['codex-subscription/accounts'].payload
-  const catalog = files(
-    path.join(root, 'state', 'codex-subscription', 'model-catalog'),
-  ).sort((a, b) => b.savedAt - a.savedAt)[0]
-  const models =
-    catalog?.rawCatalog?.models
-      ?.filter((m) => m.visibility === 'list')
-      .map((m) => m.slug) || []
-  for (const entry of data?.accounts || []) {
-    const c = entry.credential
-    if (!c.access || !(c.expires > Date.now())) continue
-    accounts.push({
-      id: 'dsh-codex-' + entry.id,
-      kind: 'codex',
-      name: 'Codex ' + (accounts.length + 1),
-      account: c.accountId,
-      key: c.access,
-      expires: c.expires,
-      base: 'https://chatgpt.com/backend-api/codex',
-      models: models.length ? models : ['gpt-5-codex'],
-    })
+  if (!cnOnly) {
+    const vault = yaml.load(read(path.join(root, '.credentials.yaml')))
+    const data = Object.values(vault).find(
+      (x) => x?.['codex-subscription/accounts'],
+    )?.['codex-subscription/accounts'].payload
+    const catalog = files(
+      path.join(root, 'state', 'codex-subscription', 'model-catalog'),
+    ).sort((a, b) => b.savedAt - a.savedAt)[0]
+    const models =
+      catalog?.rawCatalog?.models
+        ?.filter((m) => m.visibility === 'list')
+        .map((m) => m.slug) || []
+    for (const entry of data?.accounts || []) {
+      const c = entry.credential
+      if (!c.access || !(c.expires > Date.now())) continue
+      accounts.push({
+        id: 'dsh-codex-' + entry.id,
+        kind: 'codex',
+        name: 'Codex ' + (accounts.length + 1),
+        account: c.accountId,
+        username: c.email || entry.email,
+        key: c.access,
+        expires: c.expires,
+        base: 'https://chatgpt.com/backend-api/codex',
+        models: models.length ? models : ['gpt-5-codex'],
+      })
+    }
   }
-  for (const region of ['cn', 'global']) {
+  for (const region of cnOnly ? ['cn'] : ['cn', 'global']) {
     let n = 0
     for (const doc of files(path.join(root, 'workbuddy-vault', region))) {
       const a = doc.auth
-      if (!a?.accessToken) continue
+      if (!a?.accessToken || !doc.accountId || !doc.account?.uid) continue
       const expires = Number(a.expiresAt) * (a.expiresAt < 1e11 ? 1000 : 1)
       if (!(expires > Date.now())) continue
       const base =
@@ -63,10 +66,17 @@ function collect() {
         base,
         models:
           region === 'cn'
-            ? ['deepseek-v4.1-flash', 'hy3', 'auto', 'hy4.1-flash', 'kimi-k3.2-flash']
+            ? [
+                'deepseek-v4.1-flash',
+                'hy3',
+                'auto',
+                'hy4.1-flash',
+                'kimi-k3.2-flash',
+              ]
             : ['auto', 'deepseek-v4.1-flash', 'hy4.1-flash', 'kimi-k3.2-flash'],
         domain: a.domain,
-        uid: doc.account.uid,
+        uid: String(doc.account.uid),
+        username: doc.account.nickname,
         enterpriseId: doc.account.enterpriseId,
       })
     }
@@ -92,7 +102,10 @@ function main() {
     return res.stdout.trim()
   }
   if (adb(['shell', 'getprop', 'ro.product.model']) !== 'OWW261') throw Error()
-  const accounts = collect()
+  const cnOnly = process.argv.includes('--work-cn')
+  const accounts = collect(cnOnly)
+  if (cnOnly && new Set(accounts.map((a) => a.uid)).size !== accounts.length)
+    throw Error()
   if (!accounts.length) throw Error()
   console.log('Selected:', accounts.map((a) => a.name).join(', '))
   const uri = 'content://dev.wrist.ai.import/accounts'

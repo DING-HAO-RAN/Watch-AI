@@ -139,6 +139,42 @@ for (const kind of Object.keys(P.presets)) {
     let click = (s) => p.locator(s).first().click(),
       text = (s) => p.getByText(s, { exact: true }).first().click()
     const shot = (name) => p.screenshot({ path: '.build/' + name + '.png' })
+    assert.deepEqual(
+      await p.evaluate(() => {
+        const balance = (rows) =>
+          workBalance({
+            code: 0,
+            data: { Response: { Data: { Accounts: rows } } },
+          })
+        return [
+          balance([
+            {
+              CapacityUnit: 'credits',
+              CycleCapacityRemainPrecise: '12.34',
+              CapacityRemain: 50,
+            },
+            { CapacityUnit: 'seats', CapacityRemain: 100 },
+            { CapacityRemain: 8, ExpiredTime: '2020-01-01' },
+          ]),
+          balance([]),
+          workBalance({ code: 0 }),
+          workBalance(
+            { code: 0, data: { Data: { limitNum: 100, credit: 25 } } },
+            true,
+          ),
+          codexLimits({
+            rate_limit: {
+              primary_window: { limit_window_seconds: 18000, used_percent: 19 },
+              secondary_window: {
+                limit_window_seconds: 604800,
+                used_percent: 98,
+              },
+            },
+          }),
+        ]
+      }),
+      [12.34, 0, null, 75, '5 小时 剩余 81%\n7 天 剩余 2%'],
+    )
     await shot('first')
     await p.evaluate(() => {
       window.pulses = 0

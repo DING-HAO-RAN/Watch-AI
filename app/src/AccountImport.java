@@ -88,11 +88,20 @@ public final class AccountImport extends ContentProvider {
                          kind.equals("work")&&(base.equals("https://copilot.tencent.com/v2")||base.equals("https://www.workbuddy.ai/v2")||base.equals("https://www.codebuddy.ai/v2"))))throw new IOException();
                     if(p.has("refresh")||p.getString("key").isEmpty()||!p.getString("id").startsWith("dsh-"))throw new IOException();
                     int j=0;
-                    while(j<list.length()&&!list.getJSONObject(j).optString("id").equals(p.getString("id")))j++;
+                    while(j<list.length()){
+                        JSONObject prior=list.getJSONObject(j);
+                        if(prior.optString("id").equals(p.getString("id")))break;
+                        if(kind.equals("work") && kind.equals(prior.optString("kind")) &&
+                            base.equals(prior.optString("base")) && prior.optString("id").startsWith("dsh-work-") &&
+                            !p.optString("uid").isEmpty() && p.optString("uid").equals(prior.optString("uid")) &&
+                            p.optString("enterpriseId").equals(prior.optString("enterpriseId")))break;
+                        j++;
+                    }
                     if(j<list.length()){
                         JSONObject old=list.getJSONObject(j);
                         if(old.has("refresh"))continue;
-                        old.put("key",p.getString("key")).put("expires",p.getLong("expires"));
+                        for(String field:new String[]{"key","expires","username","domain","uid","enterpriseId","account","base"})
+                            if(p.has(field))old.put(field,p.get(field));
                     }else list.put(p);
                     added++;
                 }
