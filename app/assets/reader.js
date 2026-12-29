@@ -103,7 +103,7 @@ function messageHTML(m, i) {
     '</div></div>'
   )
 }
-async function decorate(box = $('.chat'), final = true) {
+function decorate(box = $('.chat'), final = true) {
   if (!box) return
   try {
     typeset(box)
@@ -121,7 +121,7 @@ async function decorate(box = $('.chat'), final = true) {
           continue
         }
         Visual.queue(el, kind, renderCode)
-      } else await renderCode(el).catch(() => {})
+      } else renderCode(el).catch(() => {})
     }
   } catch (e) {
     console.warn(e.message)
@@ -134,7 +134,10 @@ async function renderCode(el) {
     el.textContent.length < 10000
   ) {
     await library('mermaid')
-    if (!el.isConnected) return
+    if (!el.isConnected) {
+      el.dataset.retry = 1
+      return
+    }
     if (!diagramsReady)
       mermaid.initialize({
         startOnLoad: false,
@@ -219,6 +222,7 @@ function refreshMessage(t, done = false) {
   updated.remove()
   node.append(...Array.from(next.childNodes))
   decorate(prev, done)
+  if (done) cacheConversation(el)
   if (done && page === 'chat') {
     $('.bar .model')?.classList.remove('responding')
     const stopButton = $('.dock .primary')
@@ -299,6 +303,9 @@ function restoreAnchor(box, anchor) {
     box.clientHeight * 0.42
   position = box.scrollTop
 }
+function readerLayoutKey(el) {
+  return [el.className, el.clientWidth, prefs.size, prefs.density].join('|')
+}
 function layoutReader(el) {
   const diameter = Math.min(face.clientWidth, face.clientHeight)
   const radius = diameter * 0.48
@@ -311,11 +318,69 @@ function layoutReader(el) {
     el.style.padding = Math.ceil(inset) + 'px 0'
   el.style.setProperty('--leading', [1.4, 1.51, 1.62][prefs.density ?? 1])
 }
+// Keep at most the current conversation. Memory actions carry render-local IDs.
+let readerCache
+const rowFields = [
+  'content',
+  'star',
+  'think',
+  'model',
+  'files',
+  'sources',
+  'queries',
+  'search',
+  'searched',
+  'error',
+]
+function cacheConversation(el) {
+  readerCache = thread.messages.some((m) => m.pending || m.memoryId)
+    ? null
+    : {
+        thread,
+        visual: prefs.visual,
+        el,
+        rows: thread.messages.map((message) => ({
+          message,
+          values: rowFields.map((k) => message[k]),
+        })),
+      }
+}
 function mountChat() {
-  const el = $('.chat'),
-    current = thread
+  const current = thread,
+    messages = current.messages
+  let el = $('.chat')
+  const reuse =
+    readerCache &&
+    readerCache.thread === current &&
+    readerCache.visual === prefs.visual &&
+    readerCache.rows.length === messages.length &&
+    readerCache.rows.every(
+      ({ message, values }, i) =>
+        message === messages[i] &&
+        !message.pending &&
+        !message.memoryId &&
+        rowFields.every((k, j) => values[j] === message[k]),
+    )
+  if (reuse) {
+    const placeholder = el
+    el = readerCache.el
+    el.className = placeholder.className
+    el.style.cssText = ''
+    placeholder.replaceWith(el)
+  } else {
+    el.innerHTML = messages.map(messageHTML).join('')
+    cacheConversation(el)
+  }
   layoutReader(el)
-  decorate(el)
+  if (reuse) {
+    Visual.resume(el)
+    for (const code of el.querySelectorAll('code[data-retry]')) {
+      delete code.dataset.retry
+      renderCode(code).catch(() => {})
+    }
+    if (el.layoutKey !== readerLayoutKey(el)) fitMath(el)
+  } else decorate(el)
+  el.layoutKey = readerLayoutKey(el)
   el.scrollTop = position
   const progress = $('.progress')
   el.onscroll = () => {
@@ -334,7 +399,7 @@ function mountChat() {
   }
   document.fonts.ready.then(() => {
     if (!el.isConnected) return
-    if (el.querySelector('.katex')) fitMath(el)
+    if (!reuse && el.querySelector('.katex')) fitMath(el)
     if (follow && running?.t === current) scrollEnd()
     else el.scrollTop = position
   })

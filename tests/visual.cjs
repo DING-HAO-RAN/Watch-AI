@@ -52,6 +52,11 @@ module.exports = async function testVisual(p) {
   assert.match(await p.innerText('.visual pre'), /"type":"bar"/)
   await click('预览')
   assert.match(await p.innerText('.plot-value'), /周二 · 18次/)
+  await p.evaluate(() => {
+    go('settings')
+    back()
+  })
+  assert.match(await p.innerText('.plot-value'), /周二 · 18次/)
   for (const kind of ['line', 'pie']) {
     await answer(plot(kind))
     await p.locator('[aria-label="下一项"]').click()

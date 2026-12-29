@@ -227,8 +227,11 @@ async function testProvider() {
   $('#models').value = models.join(',')
   notice('已读取 ' + models.length + ' 个模型，保存后生效')
 }
+const ratesChecked = new WeakMap()
 async function refreshRates(x) {
   if (x.kind !== 'work' || !x.key) return
+  if (Date.now() - (ratesChecked.get(x) || 0) < 300000) return
+  ratesChecked.set(x, Date.now())
   const headers = {
     Authorization: 'Bearer ' + x.key,
     Accept: 'application/json',
@@ -262,7 +265,11 @@ async function refreshRates(x) {
       if (match) rates[model.id] = Number(match[1])
     }
   }
-  if (!catalogs.some(Array.isArray) || !providers.includes(x)) return
+  if (!catalogs.some(Array.isArray) || !providers.includes(x)) {
+    ratesChecked.delete(x)
+    return
+  }
+  if (JSON.stringify(x.rates) === JSON.stringify(rates)) return
   x.rates = rates
   saveProviders()
   if (page === 'models' || page === 'choices') {

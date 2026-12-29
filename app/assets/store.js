@@ -219,6 +219,8 @@ function loadFile(id) {
   return s
 }
 function cleanupFiles() {
+  const files = keys('file.')
+  if (!files.length) return
   const used = new Set()
   function keep(t) {
     if (t) {
@@ -229,8 +231,7 @@ function cleanupFiles() {
   keep(thread)
   keep(read('draft'))
   for (const x of index) keep(read('chat.' + x.id))
-  for (const k of keys('file.'))
-    if (!used.has(k.split('.')[1])) Watch.put(k, '')
+  for (const k of files) if (!used.has(k.split('.')[1])) Watch.put(k, '')
 }
 function backup() {
   let data = {

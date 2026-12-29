@@ -157,9 +157,7 @@ function go(p) {
     query = ''
   }
   if (page === 'chat' || page === 'read') {
-    position = $('.chat').scrollTop
-    thread.pos = position
-    save()
+    thread.pos = position = $('.chat').scrollTop
   }
   const anchor =
     page === 'chat' && p === 'read' ? readingAnchor($('.chat')) : null
@@ -182,7 +180,6 @@ function back() {
   if (page === 'login') authTask = ''
   if (page === 'read' || page === 'chat') {
     thread.pos = position = $('.chat').scrollTop
-    save()
   }
   if (page === 'voice') Speech.cancel()
   if (stack.length) {
@@ -194,7 +191,6 @@ function back() {
   if (anchor && page === 'chat') {
     restoreAnchor($('.chat'), anchor)
     thread.pos = position
-    save()
   }
 }
 function createChat(temp = false) {
@@ -397,7 +393,7 @@ function render() {
   if (p === 'chat' || p === 'read') {
     if (p === 'read') s = ''
     s += list(
-      thread.messages.map(messageHTML).join(''),
+      '',
       'chat ' +
         (p === 'read' ? 'read ' : '') +
         ['compact', '', 'large'][prefs.size],
@@ -757,6 +753,7 @@ function render() {
     s += statsUI(p)
   face.classList.toggle('reading', p === 'read')
   Visual.reset()
+  if (readerCache?.thread !== thread) readerCache = null
   face.innerHTML = s
   if (settingsTop) $('.list').scrollTop = settingsTop
   if (p === 'price') mountTrend()

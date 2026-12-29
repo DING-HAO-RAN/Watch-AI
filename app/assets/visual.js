@@ -305,19 +305,27 @@ const Visual = (() => {
         original.classList.remove('diagram')
       }
     }
+    observe(original)
+  }
+  function resume(el) {
+    for (const pre of el.querySelectorAll('.visual-wait'))
+      if (pre.paint) observe(pre)
+  }
+  function observe(original) {
     if (!observer)
       observer = new IntersectionObserver(
-        (entries) => {
+        (entries, active) => {
+          if (active !== observer) return
           for (const { target, isIntersecting } of entries) {
             if (isIntersecting && target.isConnected && target.paint)
               pending.add(target)
             else pending.delete(target)
           }
-          if (pending.size && !frame) frame = requestAnimationFrame(paintNext)
+          if (pending.size && !frame) paintNext()
         },
         { rootMargin: '160px' },
       )
     observer.observe(original)
   }
-  return { instructions, queue, reset, closePlot, streaming }
+  return { instructions, queue, reset, resume, closePlot, streaming }
 })()
