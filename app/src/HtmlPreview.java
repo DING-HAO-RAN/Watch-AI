@@ -1,30 +1,39 @@
 package dev.wrist.ai;
 
 import android.app.Dialog;
-import android.graphics.Color;
-import android.util.Base64;
+import android.content.res.AssetManager;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.util.TypedValue;
 import android.view.*;
 import android.webkit.*;
 import android.widget.*;
-import java.nio.charset.StandardCharsets;
+import java.io.*;
+import java.util.regex.Pattern;
 
 final class HtmlPreview extends Dialog {
+    private static final Pattern THREE=Pattern.compile("\\b(THREE|OrbitControls)\\b");
+    private static final Pattern VIEWPORT=Pattern.compile("(?i)<meta\\s+[^>]*\\bname\\s*=\\s*['\"]?viewport\\b[^>]*>");
     private final WebView browser;
-    private final String page;
+    private final LinearLayout bar;
+    private final Button toggle,code;
+    private final ScrollView scroll;
+    private final TextView text;
+    private final int size;
+    private final String source;
+    private String page,error;
+    private boolean closed,paused;
 
     HtmlPreview(Main host,String source,boolean square){
         super(host,android.R.style.Theme_Material_NoActionBar_Fullscreen);
-        int width=host.getResources().getDisplayMetrics().widthPixels;
-        LinearLayout root=new LinearLayout(host);
-        root.setBackgroundColor(Color.BLACK);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.CENTER_HORIZONTAL);
-        int side=square?0:width/10;
-        root.setPadding(side,square?0:width/9,side,square?0:width/14);
-
-        // Generated documents must never share the chat WebView or its Java bridge.
+        this.source=source;
+        var metrics=host.getResources().getDisplayMetrics();
+        size=Math.min(metrics.widthPixels,metrics.heightPixels);
+        FrameLayout root=new FrameLayout(host);
+        root.setBackgroundColor(0xff101019);
+        // Generated documents never share the trusted WebView or its native bridge.
         browser=new WebView(host);
-        browser.setBackgroundColor(Color.BLACK);
+        browser.setBackgroundColor(0xff101019);
         WebSettings settings=browser.getSettings();
         settings.setBlockNetworkLoads(true);
         settings.setAllowFileAccess(false);
@@ -32,7 +41,9 @@ final class HtmlPreview extends Dialog {
         settings.setGeolocationEnabled(false);
         settings.setJavaScriptEnabled(true);
         settings.setUseWideViewPort(true);
-        settings.setLoadWithOverviewMode(true);
+        settings.setSupportZoom(true);
+        settings.setBuiltInZoomControls(true);
+        settings.setDisplayZoomControls(false);
         browser.setWebViewClient(new WebViewClient(){
             public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
             public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
@@ -40,42 +51,162 @@ final class HtmlPreview extends Dialog {
                 return new WebResourceResponse("text/plain","UTF-8",null);
             }
         });
-        browser.setDownloadListener((url,agent,disposition,type,size)->{});
-        String head="<!doctype html><meta charset=utf-8>"+
-            "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'\">"+
-            "<meta name=viewport content=\"width=360,user-scalable=no\">"+
-            "<style>html{color-scheme:dark;background:#10151c;color:white;font:18px sans-serif}body{margin:8px;overflow-wrap:anywhere}img,canvas,svg{max-width:100%}button,input,select{font:inherit}</style>";
-        page=Base64.encodeToString((head+source).getBytes(StandardCharsets.UTF_8),Base64.NO_WRAP);
-        root.addView(browser,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout bar=new LinearLayout(host);
-        for(String label:new String[]{"返回","重跑"}){
-            Button button=new Button(host);
-            button.setText(label);
-            button.setTextSize(13);
-            button.setTextColor(0xffdcc5ff);
-            button.setOnClickListener(v->{if(label.equals("返回"))dismiss();else runPage();});
-            bar.addView(button,width*29/100,width/7);
-        }
-        root.addView(bar);
+        browser.setDownloadListener((url,agent,disposition,type,bytes)->{});
+        root.addView(browser);
+        scroll=new ScrollView(host);
+        scroll.setBackgroundColor(0xff11101b);
+        text=new TextView(host);
+        text.setTypeface(Typeface.MONOSPACE);
+        text.setTextColor(0xffe7defc);
+        text.setTextSize(TypedValue.COMPLEX_UNIT_PX,size*.038f);
+        int side=square?size/20:size/7;
+        text.setPadding(side,side,side,size/3);
+        scroll.addView(text);
+        scroll.setVisibility(View.GONE);
+        root.addView(scroll);
+
+        bar=new LinearLayout(host);
+        bar.setGravity(Gravity.CENTER);
+        bar.setBackground(pill(0xf5252133));
+        bar.addView(button("返回",v->dismiss()));
+        bar.addView(button("复位",v->{
+            showSource(false);
+            browser.zoomBy(browser.getResources().getDisplayMetrics().density/browser.getScale());
+            browser.scrollTo(0,0);
+            collapse();
+        }));
+        bar.addView(button("重跑",v->runPage()));
+        code=button("源码",v->{showSource(!reading());collapse();});
+        bar.addView(code);
+        root.addView(bar,bottom(size*74/100,size*14/100,square?size/7:size/6));
+        toggle=button("•••",v->{
+            if(bar.isShown())collapse();
+            else{
+                bar.setVisibility(View.VISIBLE);
+                ((Button)v).setText("⌄");
+                v.setContentDescription("收起工具栏");
+            }
+        });
+        toggle.setBackground(pill(0xe436304a));
+        root.addView(toggle,bottom(size/5,size/9,size/38));
+        collapse();
         setContentView(root);
-        runPage();
+        browser.setWebChromeClient(new WebChromeClient(){
+            @Override public boolean onConsoleMessage(ConsoleMessage m){
+                if(!closed&&error==null&&m.messageLevel()==ConsoleMessage.MessageLevel.ERROR){
+                    error=m.message().substring(0,Math.min(300,m.message().length()));
+                    if(!bar.isShown())collapse();
+                }
+                return true;
+            }
+        });
+        host.pool.execute(()->{
+            try{
+                AssetManager assets=host.getAssets();
+                StringBuilder html=new StringBuilder();
+                appendAsset(html,assets,"preview.html");
+                if(THREE.matcher(source).find()){
+                    html.append("<script>\n");
+                    appendAsset(html,assets,"three.min.js");
+                    html.append("\n</script>\n");
+                }
+                html.append(VIEWPORT.matcher(source).replaceAll(""));
+                String document=html.toString();
+                host.runOnUiThread(()->{if(!closed){page=document;runPage();}});
+            }catch(IOException e){
+                host.runOnUiThread(()->{if(!closed){error="离线组件加载失败";collapse();}});
+            }
+        });
     }
 
+    private static void appendAsset(StringBuilder out,AssetManager assets,String name)throws IOException{
+        try(Reader in=new InputStreamReader(assets.open(name),"UTF-8")){
+            char[] buffer=new char[8192];
+            int n;
+            while((n=in.read(buffer))!=-1)out.append(buffer,0,n);
+        }
+    }
+
+    private FrameLayout.LayoutParams bottom(int width,int height,int margin){
+        FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(width,height,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
+        p.bottomMargin=margin;
+        return p;
+    }
+
+    private GradientDrawable pill(int color){
+        GradientDrawable bg=new GradientDrawable();
+        bg.setColor(color);
+        bg.setCornerRadius(size);
+        bg.setStroke(Math.max(1,size/300),0x557f71a0);
+        return bg;
+    }
+
+    private Button button(String label,View.OnClickListener action){
+        Button b=new Button(getContext(),null,android.R.attr.borderlessButtonStyle);
+        b.setText(label);
+        b.setPadding(0,0,0,0);
+        b.setMinWidth(0);
+        b.setMinHeight(0);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_PX,size*.046f);
+        b.setTextColor(0xffede5ff);
+        b.setLayoutParams(new LinearLayout.LayoutParams(size*18/100,-1));
+        b.setOnClickListener(action);
+        return b;
+    }
+
+    private void collapse(){
+        bar.setVisibility(View.GONE);
+        toggle.setText(error==null||reading()?"•••":"报错");
+        toggle.setTextColor(error==null||reading()?0xffede5ff:0xffffb6ab);
+        toggle.setContentDescription(error==null?"展开工具栏":"展开工具栏，查看源码和报错");
+    }
+
+    private boolean reading(){return scroll.getVisibility()==View.VISIBLE;}
+
+    private void showSource(boolean show){
+        if(show==reading())return;
+        scroll.setVisibility(show?View.VISIBLE:View.GONE);
+        browser.setVisibility(show?View.INVISIBLE:View.VISIBLE);
+        code.setText(show?"预览":"源码");
+        if(show){
+            browser.onPause();
+            text.setText(error==null?source:"运行报错\n"+error+"\n\n"+source);
+            scroll.scrollTo(0,0);
+        }else{
+            text.setText("");
+            if(!paused)browser.onResume();
+        }
+    }
+
+    void pausePage(){paused=true;browser.onPause();}
+    void resumePage(){paused=false;if(!reading())browser.onResume();}
+
     private void runPage(){
-        browser.loadData(page,"text/html","base64");
+        if(page==null)return;
+        error=null;
+        showSource(false);
+        collapse();
+        browser.loadDataWithBaseURL("https://preview.invalid/",page,"text/html","UTF-8",null);
+    }
+
+    @Override public void onBackPressed(){
+        if(bar.isShown())collapse();
+        else if(reading()){showSource(false);collapse();}
+        else dismiss();
     }
 
     @Override public boolean dispatchGenericMotionEvent(MotionEvent e){
         if(e.getAction()==MotionEvent.ACTION_SCROLL){
             float delta=e.getAxisValue(MotionEvent.AXIS_VSCROLL);
             if(delta==0)delta=e.getAxisValue(MotionEvent.AXIS_SCROLL);
-            browser.scrollBy(0,Math.round(-delta*browser.getHeight()/4));
+            (reading()?scroll:browser).scrollBy(0,Math.round(-delta*size/4));
             return true;
         }
         return super.dispatchGenericMotionEvent(e);
     }
 
     @Override protected void onStop(){
+        closed=true;
         ((ViewGroup)browser.getParent()).removeView(browser);
         browser.destroy();
         super.onStop();

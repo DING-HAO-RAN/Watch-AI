@@ -3,7 +3,8 @@ const Visual = (() => {
     '可视化回答已开启。仅在图示能帮助理解或用户要求时使用，先用一句话说明图意。每个作品单独放进带语言名的 Markdown 围栏代码块，围栏外保留必要解释。不要编造数据，示例需标明。',
     '流程、关系用 mermaid（graph TD，节点文字简洁，不用 HTML、链接或初始化指令）。几何或结构图用 svg，带 viewBox，深色背景配高对比描边和大字，使用原生图形和 text，不用脚本、style、外链或 foreignObject。',
     '数据图用 chart 严格 JSON，例如 {"type":"bar","title":"示例销量","labels":["一月","二月"],"values":[12,18],"unit":"件"}。type 可选 line、bar、pie，1–32 个等长标签和有限数值，饼图非负且总和大于零。手表支持点选读数和查看数据。',
-    '需要滑块、动态演示、计算器或复杂交互时用 html 围栏，写单个完整离线网页，内联 CSS 和原生 JavaScript，可用 Canvas 或 SVG。不引用外部资源、不联网、不访问设备接口。适配小屏、深色背景、触摸大按钮，避免持续动画和高频刷新。用户点击运行后才执行。',
+    '需要滑块、动态演示、计算器或复杂交互时用 html 围栏，写单个完整离线网页，内联 CSS 和原生 JavaScript，可用 Canvas 或 SVG。不引用外部资源、不联网、不访问设备接口。适配小屏、深色背景、触摸大按钮，避免持续动画和高频刷新。用户点击运行后才执行。全屏圆表上把文字与控件放在中央安全区，下边缘留给工具按钮，勿限制双指缩放。',
+    '3D 演示直接使用离线全局 THREE（r162）和 new THREE.OrbitControls(camera,renderer.domElement)，无需导入，不用模块或 CDN。单指旋转，关闭 controls.enableZoom，双指留给页面缩放。像素比设为 1，简化网格，不用阴影和后处理，优先在 change 时渲染，动画用 requestAnimationFrame，隐藏时暂停。WebGL 不可用时给出 Canvas 2D 替代或文字说明。',
   ].join('\n')
   const colors = [
     '#8ebeff',
@@ -223,7 +224,9 @@ const Visual = (() => {
     const pre = code.parentElement
 
     if (kind === 'html') {
-      body.textContent = '点运行打开交互页面'
+      body.textContent = /\b(THREE|OrbitControls)\b/.test(source)
+        ? '3D · 单指操作，双指缩放'
+        : '全屏交互 · 双指缩放'
     } else if (kind === 'chart') {
       const data = JSON.parse(source)
       title.textContent = data.title || title.textContent

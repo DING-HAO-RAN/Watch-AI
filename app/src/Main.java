@@ -149,9 +149,10 @@ public class Main extends Activity {
     protected void onResume(){
         super.onResume();
         resumed=true;
+        if(preview!=null)preview.resumePage();
         js("document.readyState !== 'loading' && window.updateState && Watch.update('resume')");
     }
-    public void onPause(){resumed=false;js("if(typeof save==='function'){thread.pos=position;save()}");super.onPause();}
+    public void onPause(){resumed=false;if(preview!=null)preview.pausePage();js("if(typeof save==='function'){thread.pos=position;save()}");super.onPause();}
     HtmlPreview preview;
     WatchEditor editor;
     class Bridge{

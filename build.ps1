@@ -15,8 +15,9 @@ foreach($file in 'marked/marked.min.js','katex/dist/katex.min.js','katex/dist/ka
  Copy-Item "node_modules/$file" .build/assets/
 }
 node -e "const es=require('esbuild');es.buildSync({entryPoints:['node_modules/marked/marked.min.js'],target:'chrome83',format:'iife',minify:true,outfile:'.build/assets/marked.min.js'})"
+node tools/build-preview.cjs
 Copy-Item node_modules/katex/dist/fonts/*.woff2 .build/assets/fonts/
-foreach($lib in 'marked','katex','dompurify','@highlightjs/cdn-assets','mermaid'){
+foreach($lib in 'marked','katex','dompurify','@highlightjs/cdn-assets','mermaid','three'){
  Get-ChildItem "node_modules/$lib/LICENSE*" -File | ForEach-Object {Copy-Item $_.FullName (".build/assets/"+($lib.Split('/')[-1])+"-LICENSE.txt")}
 }
 & "$bt/aapt2.exe" compile --dir app/res -o .build/res.zip

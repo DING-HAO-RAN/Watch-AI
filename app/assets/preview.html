@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=4,user-scalable=yes">
+<style>
+  html { color-scheme:dark; background:#101019; color:#f5f1ff; font:14px sans-serif }
+  body { margin:0; overflow-wrap:anywhere }
+  img,canvas,svg { max-width:100% }
+  canvas { touch-action:pinch-zoom !important }
+  button,input,select { font:inherit; accent-color:#c4abff }
+  button { border:0; border-radius:2em; background:#403559; padding:.5em .9em; color:inherit }
+  button:active { background:#675589 }
+</style>
+<script>
+  addEventListener('unhandledrejection', e => console.error(String(e.reason)))
+  addEventListener('webglcontextcreationerror', () => console.error('无法启动 WebGL，请使用 Canvas 2D 演示'), true)
+</script>
