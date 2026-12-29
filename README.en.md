@@ -1,0 +1,44 @@
+# Watch AI
+
+[简体中文](README.md) · English
+
+Watch AI is an AI chat app for round and square Android watches running Android 11 or later. Bring your own provider account or API key. The APK includes no credentials or model credits.
+
+**[Download the main branch APK](https://github.com/DING-HAO-RAN/Watch-AI/raw/refs/heads/main/dist/WatchAI.apk)** · [Releases](https://github.com/DING-HAO-RAN/Watch-AI/releases) · [Provider example](dist/provider.example.json) · [License](LICENSE)
+
+The main branch APK includes triple-space line breaks and the Three.js preview fix. It still reports v1.11.0. If you installed the original v1.11.0 release, install this APK over it. The in-app updater only offers newer releases.
+
+## Get started
+
+1. Install the APK with your watch installation tool or use ADB:
+
+   ```sh
+   adb devices -l
+   adb -s SERIAL install -r WatchAI.apk
+   ```
+
+   Replace `SERIAL` with the watch serial number. Updates require the same signing key. Uninstalling clears local data.
+2. Open **Configure model (配置模型) → Add provider (添加服务商)**. Select a protocol, enter the endpoint, API key and model ID, then save and enable the provider.
+3. Tap **输入问题** to type a question, confirm the text, then tap **发送**. Tap an answer for full-screen reading. Long-press a message to copy, quote or branch from it.
+
+## Type without an Enter key
+
+Go to **Preferences → Display and controls → Triple-space line break** (偏好设置 → 显示与操作 → 三空格换行). This option is off by default. In a multiline field, press Space three times in a row to insert a line break. One or two spaces remain unchanged. Pasting a block preserves its indentation. Single-line fields and API keys are unaffected.
+
+## Offline previews
+
+Enable **偏好设置 → 可视化回答** to request charts, diagrams or interactive HTML. Ask for a self-contained `html` code block with inline CSS and JavaScript, then tap **运行**. Previews cannot load remote resources or access the chat's native bridge. Closing a preview discards its runtime state.
+
+For 3D scenes, use the bundled Three.js r162 globals `THREE` and `THREE.OrbitControls` without imports or a CDN. If WebGL 2 is unavailable, the renderer tries WebGL 1. A successful fallback no longer triggers an error badge. If WebGL cannot start, ask the model to redraw the scene using Canvas 2D. For other errors, tap **报错 → 源码** to inspect the message.
+
+## Build and test
+
+Use PowerShell 7, Node.js, JDK 21, Android SDK 35 and Build Tools 35.0.1. Set `JAVA_HOME`, `ANDROID_HOME` and `GRADLE_USER_HOME`. The Gradle cache must contain ZXing Core 3.5.4. Browser tests require Edge and Playwright resolvable through `NODE_PATH`.
+
+```powershell
+npm ci --ignore-scripts
+./build.ps1
+node tests/watch.cjs
+```
+
+Keep `.build/watch.jks` and `.build/watch.pass` private and backed up for future updates. Browser tests simulate the native bridge and network, not the watch keyboard or GPU.

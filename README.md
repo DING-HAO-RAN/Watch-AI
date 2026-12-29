@@ -1,8 +1,12 @@
 # Watch AI · 腕上 AI 助手
 
+简体中文 · [English](README.en.md)
+
 在 Android 圆屏或方屏手表上直接提问、查资料、读公式。配置好模型后，手表自行联网请求服务，日常对话无需电脑或手机转发。历史对话保存在手表上，离线也能阅读。
 
-**[下载 Watch AI v1.11.0 APK](https://github.com/DING-HAO-RAN/Watch-AI/releases/download/v1.11.0/WatchAI.apk)** · [仓库备用下载](https://github.com/DING-HAO-RAN/Watch-AI/raw/refs/heads/main/dist/WatchAI.apk) · [历史发布](https://github.com/DING-HAO-RAN/Watch-AI/releases) · [配置示例](dist/provider.example.json) · [本地构建](#开发) · [许可条款](LICENSE)
+**[下载最新版 APK（主分支）](https://github.com/DING-HAO-RAN/Watch-AI/raw/refs/heads/main/dist/WatchAI.apk)** · [正式发布](https://github.com/DING-HAO-RAN/Watch-AI/releases) · [配置示例](dist/provider.example.json) · [本地构建](#开发) · [许可条款](LICENSE)
+
+主分支安装包包含三空格换行和 Three.js 预览修复，版本号仍为 v1.11.0。已安装 v1.11.0 正式版的用户请下载上方 APK 覆盖安装，应用内更新不会推送同版本安装包。
 
 在[显示与操作](#角色主题与自定义壁纸)里选择 Codex 龙娘、Gemini 猫娘或 DeepSeek 鲸娘，也可以用 Codex 生成自己的壁纸。打开[账号与额度](#账号与额度)，按用户名查看 WorkBuddy 剩余积分和 Codex 限额。
 
@@ -75,6 +79,7 @@ adb -s SERIAL install -r WatchAI.apk
 
 | 想做的事 | 在手表上怎么操作 |
 | --- | --- |
+| 键盘没有换行键 | 打开「偏好设置 → 显示与操作 → 三空格换行」（默认关闭）。在多行输入框连续按三次空格即可换行。一个或两个空格照常保留，粘贴整段文字不会改动缩进。密钥和单行输入框不受影响。 |
 | 切换屏幕形状 | 在「偏好设置 → 屏幕形状」选择圆屏、方屏或跟随系统。选择后立即生效并记住设置。系统识别有误时可手动指定。 |
 | 切换模型 | 点顶部模型名，选择服务商和模型。点「思考」调整可用档位，设置按模型记忆。 |
 | 切换模型 | 在「偏好设置 → 模型列表」点按切换平铺、按同名模型折叠或按服务商折叠。只有一项时直接选中。 |
@@ -115,7 +120,11 @@ adb -s SERIAL install -r WatchAI.apk
 
 预览时，双指放大至最多 4 倍，放大后可拖动。点底部「•••」展开工具栏。「复位」恢复页面比例并回到顶部，保留交互结果。「重跑」重新执行网页。「源码」查看代码和运行报错，再点「预览」继续。「返回」关闭页面。
 
-内置数据图支持单组折线、柱状、饼图，每张最多 32 项。格式错误时保留原文。HTML 必须使用标注为 `html` 的代码块，单个页面最多 20 万字符，可内联 CSS、JavaScript、Canvas 和 SVG。预览离线运行，不加载 CDN 或远程接口，无法使用聊天页原生桥。关闭页面后不保留运行状态。包含 THREE 或 OrbitControls 的页面按需载入离线 Three.js r162，直接使用全局 `THREE` 和 `THREE.OrbitControls`。3D 渲染取决于设备 WebGL 支持。关闭可视化仍可阅读原有 Mermaid 和 SVG。
+内置数据图支持单组折线、柱状、饼图，每张最多 32 项。格式错误时保留原文。关闭可视化仍可阅读原有 Mermaid 和 SVG。
+
+HTML 必须使用标注为 `html` 的代码块，单个页面最多 20 万字符，可内联 CSS、JavaScript、Canvas 和 SVG。预览离线运行，不加载 CDN 或远程接口，无法使用聊天页原生桥。关闭页面后不保留运行状态。
+
+**3D 预览**按需加载离线 Three.js r162。直接使用全局 `THREE` 和 `THREE.OrbitControls`，无需导入模块。WebGL 2 不可用时会尝试 WebGL 1，回退成功不会显示报错。如果提示「无法启动 WebGL」，可以追问「请改用 Canvas 2D 绘制，不使用 WebGL」。出现其他错误时，点「报错 → 源码」查看原因。
 
 ### 查看 Token 与费用
 
