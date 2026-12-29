@@ -86,7 +86,10 @@ function saveProviders() {
   savePrefs()
 }
 function provider() {
-  return providers.find((p) => p.id === prefs.provider) || providers[0]
+  return (
+    providers.find((p) => p.id === prefs.provider && !p.previousImport) ||
+    providers.find((p) => !p.previousImport)
+  )
 }
 function selectModel(p, m) {
   if (p.kind !== 'codex' && thread) delete thread.draw

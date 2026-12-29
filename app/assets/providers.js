@@ -15,6 +15,7 @@ function finishLogin(p, target) {
       models: target.models,
     }
   }
+  delete p.previousImport
   installProvider(p)
 }
 async function workLogin(target) {
@@ -291,7 +292,7 @@ function modelRow({ x, m }, nested = false) {
 }
 function modelList() {
   const groups = new Map()
-  for (const x of providers)
+  for (const x of providers.filter((p) => !p.previousImport))
     for (const m of x.models) {
       const key = prefs.grouping === 1 ? m : prefs.grouping === 2 ? x : {}
       if (!groups.has(key)) groups.set(key, [])
@@ -339,7 +340,9 @@ function providerUI(p) {
               'models',
               accountLabel(x),
               () => editProvider(x),
-              x.models.length + ' 个模型',
+              x.previousImport
+                ? '旧导入 · 重新登录后可用'
+                : x.models.length + ' 个模型',
             ),
           )
           .join(''),

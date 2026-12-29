@@ -46,8 +46,12 @@ public final class AccountImport extends ContentProvider {
                     if(c.moveToFirst())list=new JSONArray(Main.crypt(c.getString(0),false));
                 }
                 int added=0;
+                boolean syncCn=incoming.length()>0 && "cn".equals(incoming.getJSONObject(0).optString("syncRegion"));
+                java.util.Set<String> active=new java.util.HashSet<>();
                 for(int i=0;i<incoming.length();i++){
                     JSONObject p=incoming.getJSONObject(i);
+                    p.remove("syncRegion");
+                    if(syncCn && (!"work".equals(p.optString("kind")) || !"https://copilot.tencent.com/v2".equals(p.optString("base")) || !p.optString("id").startsWith("dsh-work-cn-")))throw new IOException();
                     if("work".equals(p.optString("kind"))&&p.has("appendModels")){
                         JSONArray models=p.getJSONArray("appendModels");
                         for(int j=0;j<list.length();j++){
@@ -100,10 +104,21 @@ public final class AccountImport extends ContentProvider {
                     if(j<list.length()){
                         JSONObject old=list.getJSONObject(j);
                         if(old.has("refresh"))continue;
+                        old.remove("previousImport");
+                        active.add(old.getString("id"));
                         for(String field:new String[]{"key","expires","username","domain","uid","enterpriseId","account","base"})
                             if(p.has(field))old.put(field,p.get(field));
-                    }else list.put(p);
+                    }else {
+                        list.put(p);
+                        active.add(p.getString("id"));
+                    }
                     added++;
+                }
+                if(syncCn)for(int i=0;i<list.length();i++){
+                    JSONObject prior=list.getJSONObject(i);
+                    String id=prior.optString("id");
+                    if(id.startsWith("dsh-work-cn-") && !prior.has("refresh") && !active.contains(id))
+                        prior.put("previousImport",true);
                 }
                 db.execSQL("INSERT OR REPLACE INTO records VALUES('secret.providers',?)",new Object[]{Main.crypt(list.toString(),true)});
                 db.setTransactionSuccessful();

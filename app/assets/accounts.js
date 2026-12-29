@@ -19,7 +19,11 @@ function accountName(p) {
 }
 function accountLabel(p) {
   const name = accountName(p)
-  return name && name !== p.name ? p.name + ' · ' + name : p.name
+  const label =
+    p.kind === 'work' && name && /^WorkBuddy (国内|国际) \d+$/.test(p.name)
+      ? p.name.replace(/ \d+$/, '')
+      : p.name
+  return name && name !== label ? label + ' · ' + name : label
 }
 function workBalance(reply, enterprise) {
   if (Number(reply?.code) === 12153) throw Error('HTTP 401')
@@ -178,13 +182,15 @@ async function readQuota(p) {
   }
   return {
     name,
-    text: value == null ? '未返回积分' : '剩余 ' + value + ' 积分',
+    text: value == null ? '未返回积分' : '剩余 ' + value.toFixed(1) + ' 积分',
   }
 }
 const quotas = new Map()
 function quotaUI() {
   const accounts = providers
-    .filter((p) => ['work', 'codex'].includes(p.kind) && p.key)
+    .filter(
+      (p) => ['work', 'codex'].includes(p.kind) && p.key && !p.previousImport,
+    )
     .sort(
       (a, b) =>
         Number(b.base === Protocol.presets.work[1]) -
@@ -244,7 +250,11 @@ async function queryQuota(p) {
     update(
       /^HTTP 401/.test(e.message)
         ? '授权失效，请重新登录'
-        : '查询失败，请检查网络或授权',
+        : /^HTTP \d+/.test(e.message)
+          ? e.message.slice(0, 8) + ' · 额度查询失败'
+          : p.kind === 'codex'
+            ? '无法查询，请检查 Codex 网络和授权'
+            : '查询失败，请检查网络或授权',
     )
   }
 }

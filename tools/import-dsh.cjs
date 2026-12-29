@@ -107,6 +107,7 @@ function main() {
   if (cnOnly && new Set(accounts.map((a) => a.uid)).size !== accounts.length)
     throw Error()
   if (!accounts.length) throw Error()
+  if (cnOnly) accounts[0].syncRegion = 'cn'
   console.log('Selected:', accounts.map((a) => a.name).join(', '))
   const uri = 'content://dev.wrist.ai.import/accounts'
   adb(

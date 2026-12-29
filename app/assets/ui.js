@@ -19,6 +19,7 @@ const names = {
   choices: '选择',
   settings: '偏好设置',
   accounts: '账号与额度',
+  wallpaper: '自定义壁纸',
   appearance: '显示与操作',
   updates: '应用更新',
   shape: '屏幕形状',
@@ -149,7 +150,8 @@ function go(p) {
   if (page === 'permission') return
   if (page === 'voice') Speech.cancel()
   if (p === 'stats') filter = ''
-  if (p === 'models') providers.forEach(refreshRates)
+  if (p === 'models')
+    providers.filter((x) => !x.previousImport).forEach(refreshRates)
   if (['archive', 'history', 'bin', 'stars'].includes(p)) {
     historyPage = 0
     query = ''
@@ -728,6 +730,7 @@ function render() {
   if (p === 'memory') s += Memory.panel()
   if (p === 'settings') s += settingsUI()
   if (p === 'appearance') s += appearanceUI()
+  if (p === 'wallpaper') s += Wallpaper.panel()
   if (p === 'accounts') s += quotaUI()
   if (p === 'updates') s += updatesUI()
   if (p === 'shape')

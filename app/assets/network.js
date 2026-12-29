@@ -203,6 +203,27 @@ async function refreshAccount(p) {
     })
   saveProviders()
 }
+function useImageTool(req) {
+  const body = JSON.parse(req.body)
+  body.tools = [{ type: 'image_generation' }]
+  body.tool_choice = 'required'
+  req.body = JSON.stringify(body)
+  req.timeout = Math.max(300, req.timeout)
+}
+function* generatedImages(d) {
+  const items =
+    d.type === 'response.output_item.done' ? [d.item] : d.response?.output || []
+  for (const item of items) {
+    if (item?.type !== 'image_generation_call' || !item.result) continue
+    const key = item.id || item.result.slice(-128)
+    const mime = item.result.startsWith('/9j/')
+      ? 'jpeg'
+      : item.result.startsWith('UklGR')
+        ? 'webp'
+        : 'png'
+    yield { key, url: 'data:image/' + mime + ';base64,' + item.result }
+  }
+}
 function stop() {
   if (!running) return
   const id = running.id
@@ -277,25 +298,13 @@ async function send() {
   const images = new Set()
   function onData(d) {
     if (p.kind === 'codex') Search.collect(m, d)
-    if (draw) {
-      const items =
-        d.type === 'response.output_item.done'
-          ? [d.item]
-          : d.response?.output || []
-      for (const item of items) {
-        if (item?.type !== 'image_generation_call' || !item.result) continue
-        const key = item.id || item.result.slice(-128)
+    if (draw)
+      for (const { key, url } of generatedImages(d)) {
         if (images.has(key)) continue
-        const mime = item.result.startsWith('/9j/')
-          ? 'jpeg'
-          : item.result.startsWith('UklGR')
-            ? 'webp'
-            : 'png'
         if (!m.files) m.files = []
-        m.files.push(storeFile('data:image/' + mime + ';base64,' + item.result))
+        m.files.push(storeFile(url))
         images.add(key)
       }
-    }
     if (p.kind === 'work' && Number(d.code) === 12153)
       throw Error('HTTP 401 会话已失效')
     Protocol.parse(d, state, p.kind)
@@ -357,13 +366,7 @@ async function send() {
       }
       const req = Protocol.build(p, model, sys, messages, level, t.id)
       if (m.search !== 'off') engine?.apply?.(req, m.search)
-      if (draw) {
-        const body = JSON.parse(req.body)
-        body.tools = [{ type: 'image_generation' }]
-        body.tool_choice = 'required'
-        req.body = JSON.stringify(body)
-        req.timeout = Math.max(300, req.timeout)
-      }
+      if (draw) useImageTool(req)
       if (tools.size) {
         if (['codex', 'responses'].includes(p.kind))
           return MCP.responses(req, tools, job, state, onData, rounds)

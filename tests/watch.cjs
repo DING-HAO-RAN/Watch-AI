@@ -298,7 +298,7 @@ for (const kind of Object.keys(P.presets)) {
       }),
       [true, true, 2, null, 2, 1, true],
     )
-    assert.match(await p.innerText('.ring .credits'), /12.75/)
+    assert.match(await p.innerText('.ring .credits'), /12\.8/)
     assert.match(await p.innerText('.ring .estimate'), /¥/)
     await shot('stats')
     await p.evaluate(() => {
@@ -875,6 +875,7 @@ for (const kind of Object.keys(P.presets)) {
     assert.equal(await p.locator('#face.square').count(), 0)
     await require('./visual.cjs')(p)
     await require('./stats.cjs')(p, shot)
+    await require('./wallpaper.cjs')(p, shot)
     assert.deepEqual(errors, [])
     console.log('PASS')
   } finally {

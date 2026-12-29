@@ -22,9 +22,21 @@
 | :---: | :---: | :---: |
 | ![公式回答](docs/watch/chat.png) | ![用量分布](docs/watch/usage.png) | ![方屏新对话](docs/watch/square.png) |
 
-以上为 v1.9.0 模拟预览，数据仅作示例。打开「偏好设置 → 显示与操作」，可切换星夜、加深背景和纯黑阅读，调整正文字号，开启紧凑历史列表或关闭触感反馈。触感跟随手表系统设置。生成中模型旁会显示绿点，点下方红色方块停止。
+以上为模拟预览，数据仅作示例。打开「偏好设置 → 显示与操作」，可切换星夜、加深背景和纯黑阅读，调整正文字号，开启紧凑历史列表或关闭触感反馈。触感跟随手表系统设置。生成中模型旁会显示绿点，点下方红色方块停止。
 
 [查看圆屏实机公式样例](docs/watch/math.png)
+
+### 角色主题与自定义壁纸
+
+在「偏好设置 → 显示与操作」选择主题。插画仅用作本地背景，切换主题不切换模型。
+
+| Codex 龙娘 | Gemini 猫娘 | DeepSeek 鲸娘 |
+| :---: | :---: | :---: |
+| ![龙娘](docs/watch/dragon.png) | ![猫娘](docs/watch/kitten.png) | ![鲸娘](docs/watch/whale.png) |
+
+角色素材均为社区二创。龙娘采用 [orient37 居家版](https://github.com/legeling/awesome-codex-pet/tree/022aea52f75841d31f57b7596479ebb425480a50/pets/codex-dragon-girl--orient37) 的静态帧，按原投稿标注角色创作 ZipZipPipe，仅限非商业使用。猫娘采用 [ApprenTice 的 Gemini Q 版](https://github.com/HABAI182/ai-girls-atlas/blob/main/characters/gemini/README.md)，鲸娘采用 [jadpp 的 whale-cheerful](https://github.com/HABAI182/ai-girls-atlas/blob/main/characters/deepseek/README.md)，两张图片缩放为 WebP，沿用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)。
+
+点「自定义壁纸」，确认已登录 Codex 且网络可用。选择账号和模型，填入画面描述，确认额度提示后生成。仅发送描述与构图要求，不附聊天或记忆。预览后点「应用这张壁纸」替换本机保存的自定义壁纸，放弃预览可保留旧图。壁纸不随聊天备份导出。
 
 ## 应用更新
 
@@ -150,6 +162,10 @@ adb -s SERIAL install -r WatchAI.apk
 
 ## 账号授权与续期
 
+### 账号与额度
+
+从主菜单或偏好设置进入「账号与额度」。点账号查询或点「刷新全部额度」。WorkBuddy 显示有效积分包余额或企业剩余额度，Codex 显示服务端返回的限额窗口、剩余比例和重置时间。积分显示一位小数，合计使用原始值。账号名取自授权资料或个人资料接口，无法读取时保留服务商名称。用量统计是本机历史记录，与服务端余额分别展示。
+
 ### 手表独立登录
 
 首次添加账号时，进入「添加服务商」，选择「Codex 设备码登录」或「WorkBuddy 扫码登录」。已有导入账号时，点顶部模型名 →「管理服务商」，选择账号，再点「独立登录并启用续期」。保持手表授权页打开，使用同一账号完成确认。
@@ -168,6 +184,8 @@ adb -s SERIAL install -r WatchAI.apk
 1. 在手表上启动一次应用，退出正在编辑的配置页。
 2. 电脑需已安装 ADB、Node.js，且能加载 `js-yaml`。在仓库根目录运行 `node tools/import-dsh.cjs SERIAL`，把 `SERIAL` 换成手表序列号。
 3. 重启手表上的应用，点顶部模型名查看已导入的账号和模型。
+
+若只恢复国内账号，运行 `node tools/import-dsh.cjs SERIAL --work-cn`。本轮未匹配的国内 DSH 旧记录仍在「管理服务商」中保留，不参与模型与额度选择。国际账号、Codex 和独立续期账号保持不变。
 
 导入器读取有效的 Codex 订阅、模型目录以及国内和国际 WorkBuddy 账号。访问凭据通过 ADB 标准输入传输，已独立授权的条目不会被覆盖。WorkBuddy 预设模型可在服务商设置中修改。
 

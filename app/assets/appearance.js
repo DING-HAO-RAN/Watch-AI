@@ -1,7 +1,18 @@
-const backgrounds = { night: '星夜', deep: '加深背景', black: '纯黑阅读' }
+const backgrounds = {
+  night: '星夜',
+  deep: '加深背景',
+  black: '纯黑阅读',
+  dragon: 'Codex 龙娘',
+  kitten: 'Gemini 猫娘',
+  whale: 'DeepSeek 鲸娘',
+  custom: '自定义',
+}
 function applyAppearance(p) {
   face.dataset.page = p
-  face.dataset.scene = backgrounds[prefs.scene] ? prefs.scene : 'night'
+  face.dataset.scene =
+    backgrounds[prefs.scene] && (prefs.scene !== 'custom' || Wallpaper.has())
+      ? prefs.scene
+      : 'night'
   face.classList.toggle('dense-history', !!prefs.denseHistory)
 }
 function appearanceUI() {
@@ -15,6 +26,7 @@ function appearanceUI() {
   return list(
     '<div class="scenes">' +
       Object.entries(backgrounds)
+        .filter(([key]) => key !== 'custom' || Wallpaper.has())
         .map(([key, title]) =>
           btn(
             '<i class="sample ' +
@@ -29,6 +41,7 @@ function appearanceUI() {
         )
         .join('') +
       '</div>' +
+      route('wallpaper', '自定义壁纸', 'moon', Wallpaper.label()) +
       row(
         'chat',
         '正文字号',

@@ -55,7 +55,7 @@ function creditLine(rows) {
   const c = creditSummary(rows)
   return c
     ? 'WorkBuddy 积分 ' +
-        (c.value == null ? '—' : c.value + (c.partial ? '+' : ''))
+        (c.value == null ? '—' : c.value.toFixed(1) + (c.partial ? '+' : ''))
     : ''
 }
 function yuan(value) {
@@ -110,12 +110,9 @@ function mountTrend() {
   }
   function format({ value, partial }) {
     if (value == null) return '—'
-    const label = [
-      num(value),
-      yuan(value),
-      String(+value.toFixed(8)),
-      value + ' 次',
-    ][metric]
+    const label = [num(value), yuan(value), value.toFixed(1), value + ' 次'][
+      metric
+    ]
     return esc(label + (partial ? '+' : ''))
   }
   const groups = {}
