@@ -18,6 +18,7 @@ const names = {
   models: '切换模型',
   choices: '选择',
   settings: '偏好设置',
+  updates: '应用更新',
   shape: '屏幕形状',
   providers: '服务商',
   add: '添加服务商',
@@ -369,7 +370,7 @@ function render() {
         route('models') +
         route('assist') +
         route('stats') +
-        route('settings') +
+        route('settings', '偏好设置', 'settings', updateInfo.latest ? updateLabel() : '') +
         row('chat', '临时对话', () => createChat(true), '离开后不保存正文') +
         row('back', '退出应用', () => Watch.close()),
     )
@@ -708,6 +709,7 @@ function render() {
     s += MCP.panel(p)
   if (p === 'memory') s += Memory.panel()
   if (p === 'settings') s += settingsUI()
+  if (p === 'updates') s += updatesUI()
   if (p === 'shape')
     s += list(
       Object.entries(shapes)
@@ -845,6 +847,7 @@ function settingsUI() {
     route('providers', '服务商与密钥', 'models') +
       route('mcp', 'MCP 服务', 'models') +
       route('speech', '语音与朗读', 'mic') +
+      (Watch.update ? route('updates', '应用更新', 'settings', updateLabel()) : '') +
       row(
         'stats',
         '可视化回答',

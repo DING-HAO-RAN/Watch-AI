@@ -26,6 +26,8 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 
 public class Main extends Activity {
     WebView web;
+    Updates updates;
+    boolean resumed;
     SQLiteDatabase db;
     static SecretKey key;
     TextToSpeech tts;
@@ -41,6 +43,7 @@ public class Main extends Activity {
         db=openOrCreateDatabase("watch.db",0,null);
         db.execSQL("CREATE TABLE IF NOT EXISTS records (k TEXT PRIMARY KEY,v TEXT)");
         initKey();
+        updates=new Updates(this);
         startPage();
     }
     static synchronized void initKey(){
@@ -143,10 +146,16 @@ public class Main extends Activity {
         }catch(Exception e){signal("micError","录音过短或麦克风不可用");}
         finally{releaseMic();}
     }
-    public void onPause(){js("if(typeof save==='function'){thread.pos=position;save()}");super.onPause();}
+    protected void onResume(){
+        super.onResume();
+        resumed=true;
+        js("document.readyState !== 'loading' && window.updateState && Watch.update('resume')");
+    }
+    public void onPause(){resumed=false;js("if(typeof save==='function'){thread.pos=position;save()}");super.onPause();}
     HtmlPreview preview;
     WatchEditor editor;
     class Bridge{
+        @JavascriptInterface public void update(String action){updates.action(action);}
         @JavascriptInterface public void previewHtml(String source,boolean square){
             if(source==null||source.length()>200000)return;
             runOnUiThread(()->{
@@ -277,6 +286,11 @@ public class Main extends Activity {
         });}
     }
     protected void onActivityResult(int code,int result,Intent data){
+        if(code==42){
+            if(getPackageManager().canRequestPackageInstalls())updates.action("install");
+            else js("notice('未允许安装，安装包已保留')");
+            return;
+        }
         if(result!=RESULT_OK||data==null){export=null;return;}
         Uri uri=data.getData();
         pool.execute(()->{
