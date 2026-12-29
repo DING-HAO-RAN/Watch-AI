@@ -13,5 +13,11 @@
 </style>
 <script>
   addEventListener('unhandledrejection', e => console.error(String(e.reason)))
-  addEventListener('webglcontextcreationerror', () => console.error('无法启动 WebGL，请使用 Canvas 2D 演示'), true)
+  addEventListener('error', e => {
+    if (!/Error creating WebGL context/i.test(e.message)) return
+    const notice = document.createElement('div')
+    notice.style.cssText = 'position:fixed;top:25%;left:14%;right:14%;z-index:2147483647;text-align:center;background:#101019;padding:10px'
+    notice.textContent = '无法启动 WebGL。请让 AI 改用 Canvas 2D 绘制。'
+    document.documentElement.appendChild(notice)
+  })
 </script>

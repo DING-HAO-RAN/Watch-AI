@@ -11,6 +11,9 @@ module.exports = async function testPreview(browser) {
   try {
     const asset = (name) => readFileSync('.build/assets/' + name, 'utf8')
     const errors = []
+    p.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text())
+    })
     p.on('pageerror', (e) => errors.push(e.message))
     await p.setContent(
       asset('preview.html') +
@@ -23,10 +26,14 @@ module.exports = async function testPreview(browser) {
         const controls = new THREE.OrbitControls(camera, document.querySelector('canvas'))
         controls.enableZoom = false
         const cube = new THREE.Mesh(new THREE.BoxGeometry())
+        const renderer = new THREE.WebGLRenderer({canvas: controls.domElement})
+        renderer.setSize(120, 120)
+        renderer.render(cube, camera)
         controls.update()
       </script>`,
     )
     assert.deepEqual(errors, [])
+    assert.equal(await p.evaluate(() => renderer.info.render.calls), 1)
     assert.deepEqual(
       await p.evaluate(() => [
         typeof window.Watch,
