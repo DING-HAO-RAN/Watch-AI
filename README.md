@@ -2,11 +2,11 @@
 
 在 Android 圆屏或方屏手表上直接提问、查资料、读公式。配置好模型后，手表自行联网请求服务，日常对话无需电脑或手机转发。历史对话保存在手表上，离线也能阅读。
 
-**[下载 Watch AI v1.10.0 APK](https://github.com/DING-HAO-RAN/Watch-AI/releases/download/v1.10.0/WatchAI.apk)** · [仓库备用下载](https://github.com/DING-HAO-RAN/Watch-AI/raw/refs/heads/main/dist/WatchAI.apk) · [历史发布](https://github.com/DING-HAO-RAN/Watch-AI/releases) · [配置示例](dist/provider.example.json) · [本地构建](#开发) · [许可条款](LICENSE)
+**[下载 Watch AI v1.11.0 APK](https://github.com/DING-HAO-RAN/Watch-AI/releases/download/v1.11.0/WatchAI.apk)** · [仓库备用下载](https://github.com/DING-HAO-RAN/Watch-AI/raw/refs/heads/main/dist/WatchAI.apk) · [历史发布](https://github.com/DING-HAO-RAN/Watch-AI/releases) · [配置示例](dist/provider.example.json) · [本地构建](#开发) · [许可条款](LICENSE)
 
 在[显示与操作](#角色主题与自定义壁纸)里选择 Codex 龙娘、Gemini 猫娘或 DeepSeek 鲸娘，也可以用 Codex 生成自己的壁纸。打开[账号与额度](#账号与额度)，按用户名查看 WorkBuddy 剩余积分和 Codex 限额。
 
-在[用量统计](#查看-token-与费用)里点「趋势」，查看近七天的 Token、费用、积分和请求次数。想在回答中操作图表或运行 HTML，可在偏好设置中开启[可视化回答](#可视化回答与-html)。
+在[用量统计](#查看-token-与费用)里点「趋势」，查看近七天的 Token、费用、积分和请求次数。开启[可视化回答](#可视化回答与-html)后，可以点选图表看数据，或点「运行 HTML」全屏操作网页和离线 3D 模型。双指放大细节，点底部「•••」复位、重跑或查看源码。
 
 ## 回答方式
 
@@ -101,7 +101,7 @@ adb -s SERIAL install -r WatchAI.apk
 
 ### 可视化回答与 HTML
 
-打开「偏好设置 → 可视化回答」。默认关闭。开启后，「＋ → 预览提示词」会显示模型可用的图表格式。聊天记录保留原始代码，重新打开时按当前设置展示。
+打开「偏好设置 → 可视化回答」。默认关闭。开启后，「＋ → 预览提示词」会显示模型可用的图表格式。图表靠近屏幕时才开始绘制。从设置返回未改动的对话时，可继续查看刚才选中的数据点。聊天记录保留原始代码，重新打开时按当前设置展示。
 
 | 想看什么 | 可以这样提问 | 手表操作 |
 | --- | --- | --- |
