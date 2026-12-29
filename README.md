@@ -2,7 +2,9 @@
 
 在 Android 圆屏或方屏手表上直接提问、查资料、读公式。配置好模型后，手表自行联网请求服务，日常对话无需电脑或手机转发。历史对话保存在手表上，离线也能阅读。
 
-**[下载 Watch AI APK](https://github.com/DING-HAO-RAN/Watch-AI/raw/refs/heads/main/dist/WatchAI.apk)** · [历史发布](https://github.com/DING-HAO-RAN/Watch-AI/releases) · [配置示例](dist/provider.example.json) · [本地构建](#开发) · [许可条款](LICENSE)
+**[下载 Watch AI v1.7.1 APK](https://github.com/DING-HAO-RAN/Watch-AI/releases/download/v1.7.1/WatchAI.apk)** · [仓库备用下载](https://github.com/DING-HAO-RAN/Watch-AI/raw/refs/heads/main/dist/WatchAI.apk) · [历史发布](https://github.com/DING-HAO-RAN/Watch-AI/releases) · [配置示例](dist/provider.example.json) · [本地构建](#开发) · [许可条款](LICENSE)
+
+在[用量统计](#查看-token-与费用)里点「趋势」，查看近七天的 Token、费用、积分和请求次数。想在回答中操作图表或运行 HTML，可在偏好设置中开启[可视化回答](#可视化回答与-html)。
 
 ## 回答方式
 
@@ -16,7 +18,7 @@
 | :---: | :---: | :---: |
 | ![选择助手、思考强度和自动搜索](docs/watch/new.png) | ![圆锥曲线方程与根式](docs/watch/math.png) | ![输入缓存命中、未命中和输出的占比](docs/watch/usage.png) |
 
-以上及下方截图均在 OPPO Watch X3（466 × 466）上使用 v1.3.1 界面和示例数据截取。
+新对话与公式阅读为 OPPO Watch X3（466 × 466）实机截图。用量总览、趋势及互动图表为圆屏模拟预览，数据仅作示例。
 
 ## 第一次提问
 
