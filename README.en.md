@@ -6,7 +6,7 @@ Watch AI is an AI chat app for round and square Android watches running Android 
 
 **[Download the main branch APK](https://github.com/DING-HAO-RAN/Watch-AI/raw/refs/heads/main/dist/WatchAI.apk)** · [Releases](https://github.com/DING-HAO-RAN/Watch-AI/releases) · [Provider example](dist/provider.example.json) · [License](LICENSE)
 
-The main branch APK includes triple-space line breaks and the Three.js preview fix. It still reports v1.11.0. If you installed the original v1.11.0 release, install this APK over it. The in-app updater only offers newer releases.
+Use [Background activity](#background-activity) to choose when Watch AI stays active after you leave the app.
 
 ## Get started
 
@@ -20,6 +20,16 @@ The main branch APK includes triple-space line breaks and the Three.js preview f
    Replace `SERIAL` with the watch serial number. Updates require the same signing key. Uninstalling clears local data.
 2. Open **Configure model (配置模型) → Add provider (添加服务商)**. Select a protocol, enter the endpoint, API key and model ID, then save and enable the provider.
 3. Tap **输入问题** to type a question, confirm the text, then tap **发送**. Tap an answer for full-screen reading. Long-press a message to copy, quote or branch from it.
+
+## Background activity
+
+Open **偏好设置 → 后台保活**. The watch saves changes immediately.
+
+- **仅任务期间** (default) keeps the service active during replies, searches and tools, image or wallpaper generation, recording, transcription, speech and APK downloads. It stops when the last task finishes, fails or is canceled. Pausing speech releases its task.
+- **全天保活** keeps a foreground service running after launch without holding the CPU awake while idle. This uses more battery. Open the app again after rebooting.
+- **关闭保活** stops the service without canceling existing work.
+
+Tap the quiet notification to return to Watch AI. The display can sleep. Power restrictions or force-stopping the app can interrupt work. Interrupted requests are not resent.
 
 ## Type without an Enter key
 

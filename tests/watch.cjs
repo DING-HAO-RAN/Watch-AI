@@ -94,6 +94,9 @@ for (const kind of Object.keys(P.presets)) {
     })
     await p.addInitScript(() => {
       window.Watch = {
+        keepMode: () => localStorage.keepMode || 'task',
+        setKeepMode: mode => { localStorage.keepMode = mode },
+        task: (id, active) => (window.taskEvents ||= []).push([id, active]),
         isRound: () => !localStorage.getItem('squareTest'),
         put: (k, v) =>
           v ? localStorage.setItem(k, v) : localStorage.removeItem(k),
@@ -184,6 +187,12 @@ for (const kind of Object.keys(P.presets)) {
     await shot('home')
     await text('偏好设置')
     await shot('settings')
+    await click('.row:has-text("后台保活"):has-text("仅任务期间")')
+    for (const [label, mode] of [['全天保活','always'], ['关闭保活','off'], ['仅任务期间','task']]) {
+      await click('.row:has-text("' + label + '")')
+      assert.equal(await p.evaluate(() => Watch.keepMode()), mode)
+    }
+    await click('.bar button')
     await click('.row:has-text("显示与操作")')
     await shot('appearance')
     await click('.row:has-text("三空格换行"):has-text("已关闭")')
@@ -203,6 +212,7 @@ for (const kind of Object.keys(P.presets)) {
       'none',
     )
     await shot('black')
+    assert.equal(await p.evaluate(() => Watch.keepMode()), 'task')
     await click('.bar button')
     await text('偏好设置')
     await click('.row:has-text("显示与操作")')
@@ -222,6 +232,8 @@ for (const kind of Object.keys(P.presets)) {
     await p.fill('#question', '洛伦兹力为什么不做功？')
     await text('发送')
     await p.waitForSelector('.katex')
+    const events = await p.evaluate(() => window.taskEvents)
+    assert.deepEqual(events, [[events[0][0], true], [events[0][0], false]])
     const system = await p.evaluate(
       () => JSON.parse(last.body).messages[0].content,
     )
@@ -763,6 +775,10 @@ for (const kind of Object.keys(P.presets)) {
       ['第一句。', '第一句。', '第二句。'],
     )
     await text('停止朗读')
+    assert.deepEqual(
+      await p.evaluate(() => taskEvents.filter(([id]) => id === 'speech').map(([,active]) => active)),
+      [true, false, true, false],
+    )
     assert.deepEqual(
       await p.evaluate(async () => {
         prefs.tts = prefs.stt

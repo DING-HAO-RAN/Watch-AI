@@ -156,6 +156,7 @@ const Wallpaper = (() => {
     const id = (pending = Protocol.uuid())
     status = ''
     render()
+    Watch.task(id, true)
     try {
       if (p.expires && p.expires < Date.now() + 120000 && p.refresh)
         await renew(p)
@@ -192,6 +193,7 @@ const Wallpaper = (() => {
           ? e.message
           : '生成失败，请检查网络、模型和额度'
     } finally {
+      Watch.task(id, false)
       if (pending === id) {
         pending = ''
         if (page === 'wallpaper') render()

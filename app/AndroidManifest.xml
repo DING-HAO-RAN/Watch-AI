@@ -1,13 +1,21 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.wrist.ai" android:versionCode="19" android:versionName="1.11.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.wrist.ai" android:versionCode="20" android:versionName="1.12.0">
 <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="35"/>
 <uses-permission android:name="android.permission.INTERNET"/>
 <uses-permission android:name="android.permission.RECORD_AUDIO"/>
 <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
 <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+<uses-permission android:name="android.permission.WAKE_LOCK"/>
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 <queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
 <application android:label="Watch AI" android:icon="@drawable/icon" android:allowBackup="false" android:usesCleartextTraffic="true" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
 <provider android:name=".UpdateFile" android:authorities="dev.wrist.ai.update" android:exported="false" android:grantUriPermissions="true"/>
 <provider android:name=".AccountImport" android:authorities="dev.wrist.ai.import" android:exported="true" android:permission="android.permission.DUMP"/>
-<activity android:name=".Main" android:exported="true" android:windowSoftInputMode="adjustPan" android:configChanges="orientation|screenSize|keyboardHidden|uiMode">
+<service android:name=".KeepAlive" android:exported="false" android:foregroundServiceType="specialUse|microphone">
+<property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-selected watch assistant availability and ongoing interactive AI sessions"/>
+</service>
+<activity android:name=".Main" android:launchMode="singleTop" android:exported="true" android:windowSoftInputMode="adjustPan" android:configChanges="orientation|screenSize|keyboardHidden|uiMode">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
 </activity></application></manifest>

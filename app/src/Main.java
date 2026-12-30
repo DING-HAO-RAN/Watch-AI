@@ -99,11 +99,12 @@ public class Main extends Activity {
         return super.dispatchGenericMotionEvent(e);
     }
     void releaseMic(){
-        if(recorder!=null){recorder.release();recorder=null;}
+        if(recorder!=null){recorder.release();recorder=null;KeepAlive.task(this,"microphone",false);}
         if(recording!=null)recording.delete();
     }
     protected void onDestroy(){
         alive=false;
+        KeepAlive.clear(this);
         if(preview!=null)preview.dismiss();
         if(editor!=null)editor.dismiss();
         if(tts!=null)tts.shutdown();
@@ -149,6 +150,7 @@ public class Main extends Activity {
     protected void onResume(){
         super.onResume();
         resumed=true;
+        KeepAlive.sync(this);
         if(preview!=null)preview.resumePage();
         js("document.readyState !== 'loading' && window.updateState && Watch.update('resume')");
     }
@@ -156,6 +158,9 @@ public class Main extends Activity {
     HtmlPreview preview;
     WatchEditor editor;
     class Bridge{
+        @JavascriptInterface public String keepMode(){return KeepAlive.mode(Main.this);}
+        @JavascriptInterface public void setKeepMode(String mode){KeepAlive.choose(Main.this,mode);}
+        @JavascriptInterface public void task(String id,boolean active){KeepAlive.task(Main.this,"web:"+id,active);}
         @JavascriptInterface public void haptic(boolean hold){
             runOnUiThread(()->{
                 if(alive && resumed)web.performHapticFeedback(hold?HapticFeedbackConstants.LONG_PRESS:HapticFeedbackConstants.CLOCK_TICK);
@@ -204,7 +209,7 @@ public class Main extends Activity {
             if(v.isEmpty())db.delete("records","k=?",new String[]{k});
             else db.execSQL("INSERT OR REPLACE INTO records VALUES(?,?)",new Object[]{k,k.startsWith("secret")?crypt(v,true):v});
         }
-        @JavascriptInterface public void close(){runOnUiThread(()->finish());}
+        @JavascriptInterface public void close(){runOnUiThread(()->{if(KeepAlive.needed(Main.this))moveTaskToBack(true);else finish();});}
         @JavascriptInterface public void copy(String s){runOnUiThread(()->getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Watch AI",s)));}
         @JavascriptInterface public void stopSpeaking(){runOnUiThread(()->{
             speechId=null;speechText=null;
@@ -278,6 +283,7 @@ public class Main extends Activity {
                     }
                     recording=new File(getCacheDir(),"voice.m4a");
                     recorder=new MediaRecorder();
+                    KeepAlive.task(Main.this,"microphone",true);
                     recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
                     recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
                     recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);

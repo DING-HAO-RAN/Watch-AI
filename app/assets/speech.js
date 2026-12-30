@@ -78,6 +78,7 @@ const Speech = (() => {
     current.error = ''
     current.id = Protocol.uuid()
     render()
+    Watch.task(current.id, true)
     try {
       const r = await request(
         {
@@ -100,6 +101,8 @@ const Speech = (() => {
         current.error = e.message
         render()
       }
+    } finally {
+      Watch.task(current.id, false)
     }
   }
   function recorder() {
@@ -141,6 +144,7 @@ const Speech = (() => {
       player = null
     }
     if (id) {
+      Watch.task('speech', false)
       cancelRequest(id)
       Watch.stopSpeaking()
     }
@@ -161,6 +165,7 @@ const Speech = (() => {
     const current = playback
     const id = (utterance = Protocol.uuid()),
       text = current.chunks[current.index]
+    if (current.paused || !current.index) Watch.task('speech', true)
     current.paused = false
     repaint()
     try {

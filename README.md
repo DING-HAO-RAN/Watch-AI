@@ -6,7 +6,7 @@
 
 **[下载最新版 APK（主分支）](https://github.com/DING-HAO-RAN/Watch-AI/raw/refs/heads/main/dist/WatchAI.apk)** · [正式发布](https://github.com/DING-HAO-RAN/Watch-AI/releases) · [配置示例](dist/provider.example.json) · [本地构建](#开发) · [许可条款](LICENSE)
 
-主分支安装包包含三空格换行和 Three.js 预览修复，版本号仍为 v1.11.0。已安装 v1.11.0 正式版的用户请下载上方 APK 覆盖安装，应用内更新不会推送同版本安装包。
+安装后可在[后台保活](#后台保活)中选择离开应用后如何处理任务。
 
 在[显示与操作](#角色主题与自定义壁纸)里选择 Codex 龙娘、Gemini 猫娘或 DeepSeek 鲸娘，也可以用 Codex 生成自己的壁纸。打开[账号与额度](#账号与额度)，按用户名查看 WorkBuddy 剩余积分和 Codex 限额。
 
@@ -43,6 +43,18 @@
 角色素材均为社区二创。龙娘采用 [orient37 居家版](https://github.com/legeling/awesome-codex-pet/tree/022aea52f75841d31f57b7596479ebb425480a50/pets/codex-dragon-girl--orient37) 的静态帧，按原投稿标注角色创作 ZipZipPipe，仅限非商业使用。猫娘采用 [ApprenTice 的 Gemini Q 版](https://github.com/HABAI182/ai-girls-atlas/blob/main/characters/gemini/README.md)，鲸娘采用 [jadpp 的 whale-cheerful](https://github.com/HABAI182/ai-girls-atlas/blob/main/characters/deepseek/README.md)，两张图片缩放为 WebP，沿用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)。
 
 点「自定义壁纸」，确认已登录 Codex 且网络可用。选择账号和模型，填入画面描述，确认额度提示后生成。仅发送描述与构图要求，不附聊天或记忆。预览后点「应用这张壁纸」替换本机保存的自定义壁纸，放弃预览可保留旧图。壁纸不随聊天备份导出。
+
+## 后台保活
+
+在「偏好设置 → 后台保活」中选择，立即生效并保存在这台手表上。
+
+| 模式 | 离开应用后 |
+| --- | --- |
+| 仅任务期间（默认） | 对话、联网检索与工具调用、生图、壁纸生成、录音、转写、朗读或安装包下载期间保活。最后一个任务完成、取消或失败后停止。暂停朗读也会释放对应的保活。 |
+| 全天保活 | 打开应用后持续运行前台服务，空闲时不持续唤醒处理器。更耗电，重启手表后需打开一次应用。 |
+| 关闭保活 | 立即停止保活服务，不主动取消任务。系统可能暂停或回收后台应用。 |
+
+保活时系统会显示低打扰通知，点通知可返回应用。保活不点亮屏幕。系统省电、强行停止或清理应用仍可能中断任务，已中断的请求不会自动重发。
 
 ## 应用更新
 

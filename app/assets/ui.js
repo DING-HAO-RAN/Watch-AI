@@ -18,6 +18,7 @@ const names = {
   models: '切换模型',
   choices: '选择',
   settings: '偏好设置',
+  keep: '后台保活',
   accounts: '账号与额度',
   wallpaper: '自定义壁纸',
   appearance: '显示与操作',
@@ -389,7 +390,7 @@ function render() {
           updateInfo.latest ? updateLabel() : '',
         ) +
         row('chat', '临时对话', () => createChat(true), '离开后不保存正文') +
-        row('back', '退出应用', () => Watch.close()),
+        row('back', '离开应用', () => Watch.close()),
     )
   if (p === 'chat' || p === 'read') {
     if (p === 'read') s = ''
@@ -730,6 +731,26 @@ function render() {
   if (p === 'wallpaper') s += Wallpaper.panel()
   if (p === 'accounts') s += quotaUI()
   if (p === 'updates') s += updatesUI()
+  if (p === 'keep') {
+    const current = Watch.keepMode()
+    s += list(
+      Object.entries(keepModes)
+        .map(([key, [title, hint]]) =>
+          row(
+            'moon',
+            title,
+            () => {
+              Watch.setKeepMode(key)
+              render()
+            },
+            hint,
+            key === current,
+          ),
+        )
+        .join('') +
+        note('保活时显示通知，不会点亮屏幕。系统省电策略仍可能中断任务。'),
+    )
+  }
   if (p === 'shape')
     s += list(
       Object.entries(shapes)
@@ -864,6 +885,11 @@ function messageMenu() {
       ),
   )
 }
+const keepModes = {
+  always: ['全天保活', '打开应用后常驻后台，耗电较多'],
+  task: ['仅任务期间', '最后一个任务结束后停止'],
+  off: ['关闭保活', '离开应用后任务可能中断'],
+}
 function settingsUI() {
   return list(
     route(
@@ -873,6 +899,7 @@ function settingsUI() {
       (backgrounds[prefs.scene] || '星夜') + ' · 字号与触感',
     ) +
       route('accounts', '账号与额度', 'stats') +
+      route('keep', '后台保活', 'moon', keepModes[Watch.keepMode()][0]) +
       route('providers', '服务商与密钥', 'models') +
       route('mcp', 'MCP 服务', 'models') +
       route('speech', '语音与朗读', 'mic') +
@@ -957,6 +984,6 @@ function settingsUI() {
           }),
         prefs.budget ? '¥' + prefs.budget : '未设置',
       ) +
-      row('back', '退出应用', () => Watch.close()),
+      row('back', '离开应用', () => Watch.close()),
   )
 }

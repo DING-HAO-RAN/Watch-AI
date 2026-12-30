@@ -326,6 +326,7 @@ async function send() {
       refreshMessage(t)
     }
   }
+  Watch.task(id, true)
   try {
     if (p.expires && p.expires < Date.now() + 120000 && p.refresh)
       await renew(p)
@@ -426,6 +427,7 @@ async function send() {
       .slice(0, 300)
     m.failed = !m.content && !images.size
   } finally {
+    Watch.task(id, false)
     m.pending = false
     delete m.progress
     if (p.kind === 'codex' && m.sources)

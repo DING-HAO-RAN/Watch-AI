@@ -154,6 +154,7 @@ final class Updates {
         report("正在下载 v"+latest+"…",true);
         File tmp=new File(host.getCacheDir(),"WatchAI.part.apk");
         URL url=new URL(RELEASES+"download/v"+latest+"/WatchAI.apk");
+        KeepAlive.task(host,"download",true);
         try{
             for(int i=0;i<5;i++){
                 HttpURLConnection c=open(url,network);
@@ -181,7 +182,7 @@ final class Updates {
                 }finally{c.disconnect();}
             }
             throw new IOException();
-        }finally{tmp.delete();}
+        }finally{KeepAlive.task(host,"download",false);tmp.delete();}
     }
 
     private boolean valid(File file){
