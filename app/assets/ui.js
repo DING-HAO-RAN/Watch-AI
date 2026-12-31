@@ -20,6 +20,8 @@ const names = {
   settings: '偏好设置',
   keep: '后台保活',
   sensors: 'HTML 传感器',
+  fun: '趣味功能',
+  dashboard: '传感器数据',
   codexNetwork: 'Codex 网络',
   nodes: '选择节点',
   accounts: '账号与额度',
@@ -394,7 +396,8 @@ function render() {
           updateInfo.latest ? updateLabel() : '',
         ) +
         row('chat', '临时对话', () => createChat(true), '离开后不保存正文') +
-        row('back', '离开应用', () => Watch.close()),
+        row('back', '离开应用', () => Watch.close()) +
+        route('fun', '趣味功能', 'assist'),
     )
   if (p === 'chat' || p === 'read') {
     if (p === 'read') s = ''
@@ -736,6 +739,9 @@ function render() {
   if (p === 'accounts') s += quotaUI()
   if (p === 'updates') s += updatesUI()
   if (p === 'codexNetwork' || p === 'nodes') s += CodexNetwork.panel(p)
+  if (p === 'fun')
+    s += list(row('stats', '传感器数据', Dashboard.open, '实时图形与数值'))
+  if (p === 'dashboard') s += Dashboard.panel()
   if (p === 'sensors') s += Visual.sensorsUI()
   if (p === 'keep') {
     const current = Watch.keepMode()
@@ -783,6 +789,7 @@ function render() {
   Visual.reset()
   if (readerCache?.thread !== thread) readerCache = null
   face.innerHTML = s
+  Dashboard.mount(p)
   if (['providers', 'models', 'choices'].includes(p)) Order.mount()
   if (settingsTop) $('.list').scrollTop = settingsTop
   if (p === 'price') mountTrend()

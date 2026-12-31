@@ -109,6 +109,7 @@ public class Main extends Activity {
         alive=false;
         startingRequests.clear();
         KeepAlive.clear(this);
+        if(dashboard!=null)dashboard.stop();
         if(preview!=null)preview.dismiss();
         if(editor!=null)editor.dismiss();
         if(tts!=null)tts.shutdown();
@@ -155,19 +156,34 @@ public class Main extends Activity {
     protected void onResume(){
         super.onResume();
         resumed=true;
+        updateDashboard();
         KeepAlive.sync(this);
         if(preview!=null)preview.resumePage();
         js("document.readyState !== 'loading' && window.updateState && Watch.update('resume')");
     }
-    public void onPause(){resumed=false;if(preview!=null)preview.pausePage();js("if(typeof save==='function'){thread.pos=position;save()}");super.onPause();}
+    public void onPause(){resumed=false;updateDashboard();if(preview!=null)preview.pausePage();js("if(typeof save==='function'){thread.pos=position;save()}");super.onPause();}
     HtmlPreview preview;
-    private PreviewSensors sensors;
+    private PreviewSensors sensors,dashboard;
+    private boolean dashboardVisible;
+    private void updateDashboard(){
+        if(alive && resumed && hasWindowFocus() && dashboardVisible){
+            if(dashboard==null)dashboard=new PreviewSensors(this,true);
+            dashboard.start(web);
+        }else if(dashboard!=null)dashboard.stop();
+    }
+    @Override public void onWindowFocusChanged(boolean focused){
+        super.onWindowFocusChanged(focused);
+        updateDashboard();
+    }
     synchronized PreviewSensors sensors(){
         if(sensors==null)sensors=new PreviewSensors(this);
         return sensors;
     }
     WatchEditor editor;
     class Bridge{
+        @JavascriptInterface public void showDashboard(boolean show){
+            runOnUiThread(()->{dashboardVisible=show;updateDashboard();});
+        }
         @JavascriptInterface public String coreState()throws JSONException{return mihomo.state();}
         @JavascriptInterface public void core(String action,String value){mihomo.configure(action,value);}
         @JavascriptInterface public String sensors()throws JSONException{return Main.this.sensors().status();}

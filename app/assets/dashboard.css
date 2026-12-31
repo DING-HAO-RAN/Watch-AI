@@ -1,0 +1,57 @@
+.sensor-tabs,
+.sensor-nav,
+.sensor-card > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sensor-tabs {
+  width: 224px;
+  border-radius: 28px;
+  background: #171523;
+  padding: 4px;
+  margin: 0 auto 8px;
+}
+.sensor-tabs button {
+  background: none;
+  width: 50%;
+  height: 42px;
+  border-radius: 24px;
+  font-size: 20px;
+}
+.sensor-tabs .on {
+  background: var(--blue);
+  color: #191423;
+}
+.sensor-card {
+  margin: 7px auto;
+  padding: 10px 13px;
+  background: var(--surface);
+  border-radius: 24px;
+  box-shadow: var(--rim);
+}
+.sensor-card strong {
+  font-size: 20px;
+  font-weight: 500;
+}
+.sensor-card canvas {
+  display: block;
+  width: 100%;
+  margin: 4px auto;
+}
+.sensor-nav button {
+  background: #ffffff12;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 30px;
+}
+.sensor-card > div:last-child {
+  justify-content: space-around;
+  flex-wrap: wrap;
+  font: 500 18px/1.6 monospace;
+  color: #cdc4dc;
+}
+.sensor-card span {
+  white-space: nowrap;
+}

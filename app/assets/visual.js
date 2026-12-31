@@ -396,6 +396,7 @@ const Visual = (() => {
     observer.observe(original)
   }
   return {
+    sensorNames,
     sensorsUI,
     sensorLabel,
     sensorPrompt,

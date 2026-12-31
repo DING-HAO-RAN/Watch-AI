@@ -57,6 +57,45 @@ module.exports = async function testVisual(p) {
   assert.doesNotMatch(await p.evaluate(() => Visual.sensorPrompt()), /magnetic/)
   await click('关闭全部')
   assert.equal(await p.evaluate(() => Visual.sensorPrompt()), '')
+  await p.evaluate(() => {
+    Watch.showDashboard = (enabled) => (window.sampling = enabled)
+    tab('home')
+  })
+  await click('趣味功能')
+  await p.locator('.row:has-text("传感器数据")').click()
+  await click('取消')
+  assert.equal(await p.evaluate(() => window.sampling), undefined)
+  await p.locator('.row:has-text("传感器数据")').click()
+  await click('确定')
+  await p.evaluate(() => {
+    for (let i = 0; i < 60; i++)
+      window.dispatchEvent(
+        new CustomEvent('watchsensor', {
+          detail: {
+            acceleration: [
+              Math.sin(i / 6) * 4,
+              Math.cos(i / 7) * 3,
+              Math.sin(i / 4) - 8,
+            ],
+            magnetic: [5, 6, 7],
+          },
+        }),
+      )
+    window.dispatchEvent(
+      new CustomEvent('watchsensor', {
+        detail: { acceleration: [1.5, 0, -9.8], magnetic: [5, 6, 7] },
+      }),
+    )
+  })
+  assert.match(await p.innerText('.sensor-card'), /Z -9.80/)
+  await p.screenshot({ path: '.build/motion.png' })
+  await p.locator('[aria-label="下一个传感器"]').click()
+  assert.match(await p.innerText('.sensor-card'), /X 5.00/)
+  await click('数值')
+  assert.equal(await p.locator('.sensor-card').count(), 2)
+  assert.equal(await p.evaluate(() => Visual.sensorPrompt()), '')
+  await click('撤销面板授权')
+  assert.equal(await p.evaluate(() => window.sampling), false)
   await answer(code('mermaid', 'graph TD\nA-->B'))
   await p.waitForSelector('.visual .diagram svg', { state: 'attached' })
   await answer(plot('bar'))
