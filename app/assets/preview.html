@@ -24,3 +24,78 @@
     document.documentElement.appendChild(notice)
   })
 </script>
+<style>
+  html[data-moving],html[data-moving] * { touch-action:none !important }
+  html[data-moving] body { pointer-events:none !important }
+</style>
+<script>
+  ;(() => {
+    const root = document.documentElement
+    let x=0, y=0, scale=1, last, width, height, moving=false
+    function measure(){
+      root.style.removeProperty('transform')
+      width=Math.max(innerWidth,root.scrollWidth,document.body?.scrollWidth||0)
+      height=Math.max(innerHeight,root.scrollHeight,document.body?.scrollHeight||0)
+      window.scrollTo(0,0)
+    }
+    function draw(){
+      // Keep part of the page reachable even when its edge is moved to the centre of a round display.
+      const mx=Math.min(36,width*scale/2),my=Math.min(36,height*scale/2)
+      x=Math.min(innerWidth-mx,Math.max(mx-width*scale,x))
+      y=Math.min(innerHeight-my,Math.max(my-height*scale,y))
+      root.style.setProperty('transform-origin','0 0','important')
+      root.style.setProperty('transform','translate('+x+'px,'+y+'px) scale('+scale+')','important')
+    }
+    function start(){
+      x-=scrollX
+      y-=scrollY
+      measure()
+      draw()
+    }
+    function point(touches){
+      const a=touches[0], b=touches[1]||a
+      return {x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
+    }
+    function gesture(e){
+      const touches=e.touches
+      if(e.type==='touchcancel'||!touches.length){last=null;return}
+      if(!moving && touches.length<2){last=null;return}
+      if(e.cancelable)e.preventDefault()
+      e.stopImmediatePropagation()
+      const p=point(touches)
+      if(!last||e.type!=='touchmove'){
+        start()
+      }else{
+        const min=Math.min(.2,.65*innerWidth/width,.65*innerHeight/height)
+        const next=last.d&&p.d?Math.max(min,Math.min(4,scale*p.d/last.d)):scale
+        x=p.x+(x-last.x)*next/scale
+        y=p.y+(y-last.y)*next/scale
+        scale=next
+        draw()
+      }
+      last=p
+    }
+    for(const event of ['touchstart','touchmove','touchend','touchcancel'])
+      window.addEventListener(event,gesture,{capture:true,passive:false})
+    window.previewView=(action,margin)=>{
+      last=null
+      if(action==='move'||action==='interact'||action==='reset'){
+        moving=action==='move'
+        root.toggleAttribute('data-moving',moving)
+      }
+      if(action==='reset'){
+        x=y=0
+        scale=1
+        root.style.removeProperty('transform')
+        root.style.removeProperty('transform-origin')
+        window.scrollTo(0,0)
+      }else if(action==='fit'){
+        measure()
+        scale=Math.min(innerWidth/width,innerHeight/height)*margin
+        x=(innerWidth-width*scale)/2
+        y=(innerHeight-height*scale)/2
+        draw()
+      }
+    }
+  })()
+</script>

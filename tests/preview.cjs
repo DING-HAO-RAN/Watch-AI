@@ -66,9 +66,43 @@ module.exports = async function testPreview(browser) {
     await send('touchStart', 20)
     for (let i = 25; i <= 95; i += 5) await send('touchMove', i)
     await send('touchEnd')
-    await p.waitForFunction(() => visualViewport.scale > 1.2, null, {
-      timeout: 3000,
+    const scale = () =>
+      p.evaluate(
+        () =>
+          new DOMMatrix(getComputedStyle(document.documentElement).transform).a,
+      )
+    assert((await scale()) > 1.2)
+    await p.evaluate(() => previewView('reset'))
+    await send('touchStart', 90)
+    for (let i = 85; i >= 30; i -= 5) await send('touchMove', i)
+    await send('touchEnd')
+    assert((await scale()) < 0.75)
+    await p.evaluate(() => {
+      previewView('reset')
+      document.body.innerHTML =
+        '<div style="width:600px;height:900px"><button>OK</button></div>'
+      previewView('fit', 0.68)
     })
+    const box = await p.locator('body>div').boundingBox()
+    assert(box.height < 160 && box.y > 30 && box.x > 30)
+    await p.evaluate(() => previewView('move'))
+    const pan = (type, x) =>
+      session.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: x ? [{ x, y: x, id: 1 }] : [],
+      })
+    await pan('touchStart', 100)
+    await pan('touchMove', 135)
+    await pan('touchEnd')
+    const moved = await p.locator('body>div').boundingBox()
+    assert(moved.x > box.x + 20 && moved.y > box.y + 20)
+    await p.evaluate(() => {
+      previewView('reset')
+      document.querySelector('button').onclick = (e) =>
+        (e.target.textContent = 'clicked')
+    })
+    await p.locator('button').tap({ timeout: 1500 })
+    assert.equal(await p.innerText('button'), 'clicked')
   } finally {
     await p.close()
   }

@@ -13,7 +13,8 @@ import java.io.*;
 final class HtmlPreview extends Dialog {
     private final WebView browser;
     private final LinearLayout bar;
-    private final Button toggle,code;
+    private final Button toggle,code,move;
+    private boolean moving;
     private final ScrollView scroll;
     private final TextView text;
     private final int size;
@@ -52,8 +53,7 @@ final class HtmlPreview extends Dialog {
         settings.setGeolocationEnabled(false);
         settings.setJavaScriptEnabled(true);
         settings.setUseWideViewPort(true);
-        settings.setSupportZoom(true);
-        settings.setBuiltInZoomControls(true);
+        settings.setSupportZoom(false);
         settings.setDisplayZoomControls(false);
         browser.setWebViewClient(new WebViewClient(){
             @Override public void onPageFinished(WebView view,String url){
@@ -83,17 +83,27 @@ final class HtmlPreview extends Dialog {
         bar=new LinearLayout(host);
         bar.setGravity(Gravity.CENTER);
         bar.setBackground(pill(0xf5252133));
-        bar.addView(button("返回",v->dismiss()));
-        bar.addView(button("复位",v->{
-            showSource(false);
-            browser.zoomBy(browser.getResources().getDisplayMetrics().density/browser.getScale());
-            browser.scrollTo(0,0);
-            collapse();
+        bar.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout view=new LinearLayout(host),actions=new LinearLayout(host);
+        move=button("移动",v->{
+            moving=!moving;
+            moveLabel();
+            transform(moving?"move":"interact",1);
+        });
+        view.addView(move);
+        view.addView(button("整页",v->transform("fit",square?.96f:.68f)));
+        view.addView(button("复位",v->{
+            moving=false;
+            moveLabel();
+            transform("reset",1);
         }));
-        bar.addView(button("重跑",v->runPage()));
+        actions.addView(button("返回",v->dismiss()));
+        actions.addView(button("重跑",v->runPage()));
         code=button("源码",v->{showSource(!reading());collapse();});
-        bar.addView(code);
-        root.addView(bar,bottom(size*74/100,size*14/100,square?size/7:size/6));
+        actions.addView(code);
+        bar.addView(view,size*66/100,size/8);
+        bar.addView(actions,size*66/100,size/8);
+        root.addView(bar,bottom(size*70/100,size*27/100,square?size/7:size/6));
         toggle=button("•••",v->{
             if(bar.isShown())collapse();
             else{
@@ -164,14 +174,24 @@ final class HtmlPreview extends Dialog {
         b.setMinHeight(0);
         b.setTextSize(TypedValue.COMPLEX_UNIT_PX,size*.046f);
         b.setTextColor(0xffede5ff);
-        b.setLayoutParams(new LinearLayout.LayoutParams(size*18/100,-1));
+        b.setLayoutParams(new LinearLayout.LayoutParams(size*22/100,-1));
         b.setOnClickListener(action);
         return b;
     }
 
+    private void moveLabel(){
+        move.setText(moving?"交互":"移动");
+    }
+
+    private void transform(String action,float margin){
+        showSource(false);
+        browser.evaluateJavascript("window.previewView && window.previewView('"+action+"',"+margin+")",null);
+        collapse();
+    }
+
     private void collapse(){
         bar.setVisibility(View.GONE);
-        toggle.setText(error==null||reading()?"•••":"报错");
+        toggle.setText(error==null||reading()?(moving&&!reading()?"移动":"•••"):"报错");
         toggle.setTextColor(error==null||reading()?0xffede5ff:0xffffb6ab);
         toggle.setContentDescription(error==null?"展开工具栏":"展开工具栏，查看源码和报错");
     }
@@ -202,6 +222,8 @@ final class HtmlPreview extends Dialog {
         loaded=false;
         updateSensors();
         error=null;
+        moving=false;
+        moveLabel();
         showSource(false);
         collapse();
         // An insecure, offline origin prevents implicit access to secure-context sensor APIs.
