@@ -164,11 +164,11 @@ public class Main extends Activity {
     public void onPause(){resumed=false;updateDashboard();if(preview!=null)preview.pausePage();js("if(typeof save==='function'){thread.pos=position;save()}");super.onPause();}
     HtmlPreview preview;
     private PreviewSensors sensors,dashboard;
-    private boolean dashboardVisible;
+    private String dashboardFields="";
     private void updateDashboard(){
-        if(alive && resumed && hasWindowFocus() && dashboardVisible){
+        if(alive && resumed && hasWindowFocus() && !dashboardFields.isEmpty()){
             if(dashboard==null)dashboard=new PreviewSensors(this,true);
-            dashboard.start(web);
+            dashboard.start(web,dashboardFields);
         }else if(dashboard!=null)dashboard.stop();
     }
     @Override public void onWindowFocusChanged(boolean focused){
@@ -181,8 +181,8 @@ public class Main extends Activity {
     }
     WatchEditor editor;
     class Bridge{
-        @JavascriptInterface public void showDashboard(boolean show){
-            runOnUiThread(()->{dashboardVisible=show;updateDashboard();});
+        @JavascriptInterface public void showDashboard(boolean show,String fields){
+            runOnUiThread(()->{dashboardFields=show?fields:"";updateDashboard();});
         }
         @JavascriptInterface public String coreState()throws JSONException{return mihomo.state();}
         @JavascriptInterface public void core(String action,String value){mihomo.configure(action,value);}

@@ -55,6 +55,8 @@ For 3D scenes, use the bundled Three.js r162 globals `THREE` and `THREE.OrbitCon
 
 Open **趣味功能 → 传感器数据** at the bottom of the main menu. Confirm access to view live plots or numerical readings. Sampling stops when the panel leaves the foreground. **撤销面板授权** revokes access. This permission is independent of HTML.
 
+The same menu offers six instruments. The compass shows the bearing of the top of the display relative to magnetic north. Lock the reading with **锁定**. Use **校零** on the bubble level to set a reference angle. The barometric altimeter reports relative height only. Tap **归零** to set a new starting point. Changing weather can affect it. The magnetic field meter (μT), light meter (lx) and vibration meter (peak linear acceleration in m/s²) show recent readings and let you reset the peak. Missing sensors are identified in the menu.
+
 Open **偏好设置 → HTML 传感器** and explicitly confirm each sensor you want offline pages to use. All are off by default. **关闭全部** revokes access. A foreground preview can listen for `watchsensor` events and read arrays such as `event.detail.acceleration` or `event.detail.magnetic` at up to 10 Hz. Viewing source or leaving the preview suspends sampling. Only enabled field names and units go into the model prompt.
 
 Tap the date on the usage overview to choose a range from the drop-down menu.

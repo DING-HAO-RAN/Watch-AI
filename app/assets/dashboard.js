@@ -8,13 +8,13 @@ const Dashboard = (() => {
     samples = {},
     history = [],
     cards = []
-  function open() {
-    if (read('sensorPanel', false)) return go('dashboard')
+  function open(target = 'dashboard') {
+    if (read('sensorPanel', false)) return go(target)
     confirmAction(
-      '允许在查看此面板时读取手表传感器？数据仅在本机显示，不保存，也不会授权给 HTML。',
+      '允许在查看传感器面板和小工具时读取所需传感器？数据仅在本机显示，不保存，也不会授权给 HTML。',
       () => {
         write('sensorPanel', true)
-        go('dashboard')
+        go(target)
       },
     )
   }
@@ -63,12 +63,18 @@ const Dashboard = (() => {
       '</div><canvas width="308" height="110"></canvas><div>等待数据</div></section>'
     return list(switcher + (graph ? plot : values) + revoke, 'sensor-list')
   }
+  let subscribed = ''
   function mount(page) {
     const viewing =
       page === 'dashboard' && keys.length > 0 && read('sensorPanel', false)
+    const requested = Instruments.mount(page)
+    const fields = viewing ? '*' : requested
+    if (fields !== subscribed) {
+      subscribed = fields
+      Watch.showDashboard(!!fields, fields)
+    }
     if (viewing !== active) {
       active = viewing
-      Watch.showDashboard(viewing)
       samples = {}
       history = []
     }

@@ -27,6 +27,8 @@ final class PreviewSensors implements SensorEventListener {
     private final Map<String,float[]> values=new HashMap<>();
     private WebView target;
     private boolean pending;
+    private String requested="";
+    private float peak;
     private final boolean dashboard;
 
     PreviewSensors(Context context){this(context,false);}
@@ -52,12 +54,21 @@ final class PreviewSensors implements SensorEventListener {
         else if(!enabled && key.equals("all"))prefs.edit().clear().apply();
     }
 
-    void start(WebView view){
-        if(target==view)return;
+    void start(WebView view){start(view,"");}
+
+    void start(WebView view,String fields){
+        if(target==view && requested.equals(fields))return;
+        stop();
         target=view;
-        for(String key:available.keySet())
-            if(dashboard||prefs.getBoolean(key,false))manager.registerListener(this,available.get(key),100000);
+        requested=fields;
+        List<String> keys=Arrays.asList(fields.split(","));
+        for(String key:available.keySet()){
+            if(dashboard ? fields.equals("*")||keys.contains(key) : prefs.getBoolean(key,false))
+                manager.registerListener(this,available.get(key),vibration()?20000:100000);
+        }
     }
+
+    private boolean vibration(){return dashboard && requested.equals("linear");}
 
     void stop(){
         if(target==null)return;
@@ -65,6 +76,7 @@ final class PreviewSensors implements SensorEventListener {
         target.removeCallbacks(publish);
         target=null;
         values.clear();
+        peak=0;
         pending=false;
     }
 
@@ -73,7 +85,24 @@ final class PreviewSensors implements SensorEventListener {
         String key=types.get(event.sensor.getType());
         if(key==null||(!dashboard&&!prefs.getBoolean(key,false)))return;
         for(float v:event.values)if(!Float.isFinite(v))return;
-        values.put(key,event.values.clone());
+        if(vibration()){
+            // Retain the largest sampled impulse between two UI frames.
+            float[] v=event.values;
+            float power=v[0]*v[0]+v[1]*v[1]+v[2]*v[2];
+            if(power<peak)return;
+            peak=power;
+        }
+        float[] reading=event.values.clone();
+        // Dashboard and HTML expose device axes. The physical dials follow the displayed watch face.
+        if(dashboard && !requested.equals("*") && reading.length>=3 && target.getDisplay()!=null){
+            float x=reading[0],y=reading[1];
+            switch(target.getDisplay().getRotation()){
+                case android.view.Surface.ROTATION_90: reading[0]=-y;reading[1]=x;break;
+                case android.view.Surface.ROTATION_180: reading[0]=-x;reading[1]=-y;break;
+                case android.view.Surface.ROTATION_270: reading[0]=y;reading[1]=-x;break;
+            }
+        }
+        values.put(key,reading);
         if(!pending){
             pending=true;
             target.postDelayed(publish,100);
@@ -83,6 +112,7 @@ final class PreviewSensors implements SensorEventListener {
     private final Runnable publish=()->{
         pending=false;
         if(target==null)return;
+        peak=0;
         String data=new JSONObject(values).toString();
         target.evaluateJavascript("window.dispatchEvent(new CustomEvent('watchsensor',{detail:"+data+"}))",null);
     };

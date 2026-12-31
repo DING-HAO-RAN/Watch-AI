@@ -1,0 +1,130 @@
+.instruments .row > svg:first-child {
+  color: var(--tone, var(--blue));
+  background: #ffffff0c;
+}
+#face[data-page='instrument'] {
+  background: #090b15;
+}
+.instrument {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 466px;
+  height: 466px;
+  transform: translate(-50%, -50%) scale(var(--ratio));
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 42%,
+    #27233a,
+    #121426 55%,
+    #070913 74%
+  );
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+.instrument canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.instrument header {
+  position: absolute;
+  top: 94px;
+  left: 126px;
+  width: 214px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 22px;
+  height: 46px;
+}
+.instrument header strong {
+  font-weight: 500;
+}
+.instrument header > svg {
+  width: 26px;
+  height: 26px;
+  color: var(--tone);
+  position: absolute;
+  right: 5px;
+}
+.instrument header button {
+  position: absolute;
+  left: 0;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #ffffff12;
+}
+.instrument header button svg {
+  width: 26px;
+  height: 26px;
+}
+.instrument .reading > * {
+  position: absolute;
+  display: block;
+  width: 100%;
+  left: 0;
+  text-align: center;
+}
+.instrument .reading small {
+  top: 153px;
+  color: var(--tone);
+  font-size: 20px;
+}
+.instrument .reading b {
+  top: 181px;
+  font:
+    600 62px/1.1 Arial,
+    sans-serif;
+  letter-spacing: -2px;
+}
+.instrument .reading b.compact {
+  top: 190px;
+  font-size: 46px;
+}
+.instrument .reading span {
+  top: 302px;
+  font-size: 19px;
+  color: #cfccdf;
+}
+.instrument .measure {
+  position: absolute;
+  left: 50%;
+  margin-left: -73px;
+  top: 340px;
+  width: 146px;
+  height: 48px;
+  background: #ffffff0c;
+  border: 1px solid #ffffff24;
+  border-radius: 28px;
+  color: var(--tone);
+  font-size: 21px;
+}
+.instrument .measure:active {
+  background: #ffffff29;
+}
+.compass .reading b {
+  top: 189px;
+  font-size: 76px;
+}
+.compass .reading span {
+  top: 283px;
+  font-size: 26px;
+  color: var(--tone);
+}
+.compass .measure {
+  top: 335px;
+}
+.level .reading span {
+  top: 338px;
+  font-size: 20px;
+}
+.level .measure {
+  top: 369px;
+  height: 44px;
+}
+.level header {
+  top: 83px;
+}

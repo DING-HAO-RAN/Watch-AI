@@ -739,8 +739,8 @@ function render() {
   if (p === 'accounts') s += quotaUI()
   if (p === 'updates') s += updatesUI()
   if (p === 'codexNetwork' || p === 'nodes') s += CodexNetwork.panel(p)
-  if (p === 'fun')
-    s += list(row('stats', '传感器数据', Dashboard.open, '实时图形与数值'))
+  if (p === 'fun') s += Instruments.menu()
+  if (p === 'instrument') s = Instruments.panel()
   if (p === 'dashboard') s += Dashboard.panel()
   if (p === 'sensors') s += Visual.sensorsUI()
   if (p === 'keep') {

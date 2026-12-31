@@ -911,6 +911,7 @@ for (const kind of Object.keys(P.presets)) {
     await text('圆屏')
     assert.equal(await p.locator('#face.square').count(), 0)
     await require('./visual.cjs')(p)
+    await require('./instruments.cjs')(p,shot)
     await require('./preview.cjs')(b)
     await require('./stats.cjs')(p, shot)
     await require('./wallpaper.cjs')(p, shot)
