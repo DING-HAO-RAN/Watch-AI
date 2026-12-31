@@ -19,6 +19,7 @@ const names = {
   choices: '选择',
   settings: '偏好设置',
   keep: '后台保活',
+  sensors: 'HTML 传感器',
   accounts: '账号与额度',
   wallpaper: '自定义壁纸',
   appearance: '显示与操作',
@@ -731,6 +732,7 @@ function render() {
   if (p === 'wallpaper') s += Wallpaper.panel()
   if (p === 'accounts') s += quotaUI()
   if (p === 'updates') s += updatesUI()
+  if (p === 'sensors') s += Visual.sensorsUI()
   if (p === 'keep') {
     const current = Watch.keepMode()
     s += list(
@@ -917,6 +919,7 @@ function settingsUI() {
         prefs.visual ? '已开启' : '已关闭',
         prefs.visual,
       ) +
+      route('sensors', 'HTML 传感器', 'stats', Visual.sensorLabel()) +
       route('shape', '屏幕形状', 'settings', shapes[prefs.shape || 'auto']) +
       route(
         'memory',

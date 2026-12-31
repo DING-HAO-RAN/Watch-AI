@@ -6,6 +6,71 @@ const Visual = (() => {
     '需要滑块、动态演示、计算器或复杂交互时用 html 围栏，写单个完整离线网页，内联 CSS 和原生 JavaScript，可用 Canvas 或 SVG。不引用外部资源、不联网、不访问设备接口。适配小屏、深色背景、触摸大按钮，避免持续动画和高频刷新。用户点击运行后才执行。全屏圆表上把文字与控件放在中央安全区，下边缘留给工具按钮，勿限制双指缩放。',
     '3D 演示直接使用离线全局 THREE（r162）和 new THREE.OrbitControls(camera,renderer.domElement)，无需导入，不用模块或 CDN。单指旋转，关闭 controls.enableZoom，双指留给页面缩放。像素比设为 1，简化网格，不用阴影和后处理，优先在 change 时渲染，动画用 requestAnimationFrame，隐藏时暂停。WebGL 不可用时给出 Canvas 2D 替代或文字说明。',
   ].join('\n')
+  const sensorNames = {
+    acceleration: '加速度计 · m/s²',
+    magnetic: '磁场 · μT',
+    gyro: '陀螺仪 · rad/s',
+    gravity: '重力 · m/s²',
+    linear: '线性加速度 · m/s²',
+    light: '光照 · lx',
+    pressure: '气压 · hPa',
+    proximity: '距离 · cm',
+    temperature: '环境温度 · °C',
+    humidity: '相对湿度 · %',
+  }
+  const sensors = () => JSON.parse(Watch.sensors?.() || '{}')
+  const enabled = () => {
+    const state = sensors()
+    return Object.keys(state).filter((k) => state[k])
+  }
+  function sensorLabel() {
+    const count = enabled().length
+    return count ? '已允许 ' + count + ' 项' : '已关闭'
+  }
+  function sensorPrompt() {
+    const names = enabled()
+    if (!names.length) return ''
+    return (
+      '仅在用户需要手表实时传感器时使用 HTML。已授权字段：' +
+      names.map((k) => k + '（' + sensorNames[k] + '）').join('、') +
+      '。用 window.addEventListener("watchsensor",({detail})=>{ /* 读取 detail 中的数组 */ })。前三轴为设备坐标 x,y,z，标量取 [0]。仅前台提供，字段可能暂缺，未收到时显示等待状态，不编造数据。'
+    )
+  }
+  function sensorsUI() {
+    const state = sensors()
+    const change = (key, value) => {
+      Watch.allowSensor(key, value)
+      render()
+    }
+    return list(
+      note(
+        '仅供前台运行的离线 HTML 使用。启用后，模型会知道可用类型，不会收到读数。',
+      ) +
+        (enabled().length
+          ? row('back', '关闭全部', () => change('all', false))
+          : '') +
+        (Object.keys(state)
+          .map((key) =>
+            row(
+              'stats',
+              sensorNames[key],
+              () => {
+                if (state[key]) change(key, false)
+                else
+                  confirmAction(
+                    '允许生成的 HTML 在前台读取「' +
+                      sensorNames[key] +
+                      '」？此选择持续生效，可随时关闭。读数不保存。',
+                    () => change(key, true),
+                  )
+              },
+              state[key] ? '已允许' : '未允许',
+              state[key],
+            ),
+          )
+          .join('') || note('当前设备没有可用传感器')),
+    )
+  }
   const colors = [
     '#8ebeff',
     '#61dec5',
@@ -330,5 +395,15 @@ const Visual = (() => {
       )
     observer.observe(original)
   }
-  return { instructions, queue, reset, resume, closePlot, streaming }
+  return {
+    sensorsUI,
+    sensorLabel,
+    sensorPrompt,
+    instructions,
+    queue,
+    reset,
+    resume,
+    closePlot,
+    streaming,
+  }
 })()

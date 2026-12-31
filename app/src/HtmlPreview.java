@@ -9,11 +9,8 @@ import android.view.*;
 import android.webkit.*;
 import android.widget.*;
 import java.io.*;
-import java.util.regex.Pattern;
 
 final class HtmlPreview extends Dialog {
-    private static final Pattern THREE=Pattern.compile("\\b(THREE|OrbitControls)\\b");
-    private static final Pattern VIEWPORT=Pattern.compile("(?i)<meta\\s+[^>]*\\bname\\s*=\\s*['\"]?viewport\\b[^>]*>");
     private final WebView browser;
     private final LinearLayout bar;
     private final Button toggle,code;
@@ -22,11 +19,25 @@ final class HtmlPreview extends Dialog {
     private final int size;
     private final String source;
     private String page,error;
-    private boolean closed,paused;
+    private boolean closed,paused,loaded;
+    private final PreviewSensors sensors;
+    private void updateSensors(){
+        if(sensors==null)return;
+        if(!closed && loaded && !paused && !reading() && hasFocus)sensors.start(browser);
+        else sensors.stop();
+    }
+    private boolean hasFocus;
+    @Override public void onWindowFocusChanged(boolean focused){
+        super.onWindowFocusChanged(focused);
+        hasFocus=focused;
+        updateSensors();
+    }
 
     HtmlPreview(Main host,String source,boolean square){
         super(host,android.R.style.Theme_Material_NoActionBar_Fullscreen);
         this.source=source;
+        sensors=source.contains("watchsensor")?host.sensors():null;
+        paused=!host.resumed;
         var metrics=host.getResources().getDisplayMetrics();
         size=Math.min(metrics.widthPixels,metrics.heightPixels);
         FrameLayout root=new FrameLayout(host);
@@ -45,6 +56,10 @@ final class HtmlPreview extends Dialog {
         settings.setBuiltInZoomControls(true);
         settings.setDisplayZoomControls(false);
         browser.setWebViewClient(new WebViewClient(){
+            @Override public void onPageFinished(WebView view,String url){
+                loaded=true;
+                updateSensors();
+            }
             public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
             public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
                 if("data".equals(r.getUrl().getScheme()))return null;
@@ -93,8 +108,9 @@ final class HtmlPreview extends Dialog {
         setContentView(root);
         browser.setWebChromeClient(new WebChromeClient(){
             @Override public boolean onConsoleMessage(ConsoleMessage m){
-                if(!closed&&error==null&&m.messageLevel()==ConsoleMessage.MessageLevel.ERROR){
-                    error=m.message().substring(0,Math.min(300,m.message().length()));
+                String marker="WatchPreviewError:";
+                if(!closed&&error==null&&m.message().startsWith(marker)){
+                    error=m.message().substring(marker.length(),Math.min(300,m.message().length()));
                     if(!bar.isShown())collapse();
                 }
                 return true;
@@ -105,13 +121,12 @@ final class HtmlPreview extends Dialog {
                 AssetManager assets=host.getAssets();
                 StringBuilder html=new StringBuilder();
                 appendAsset(html,assets,"preview.html");
-                if(THREE.matcher(source).find()){
+                if(PreviewPage.usesThree(source)){
                     html.append("<script>\n");
                     appendAsset(html,assets,"three.min.js");
                     html.append("\n</script>\n");
                 }
-                html.append(VIEWPORT.matcher(source).replaceAll(""));
-                String document=html.toString();
+                String document=PreviewPage.assemble(source,html.toString());
                 host.runOnUiThread(()->{if(!closed){page=document;runPage();}});
             }catch(IOException e){
                 host.runOnUiThread(()->{if(!closed){error="离线组件加载失败";collapse();}});
@@ -167,6 +182,7 @@ final class HtmlPreview extends Dialog {
         if(show==reading())return;
         scroll.setVisibility(show?View.VISIBLE:View.GONE);
         browser.setVisibility(show?View.INVISIBLE:View.VISIBLE);
+        updateSensors();
         code.setText(show?"预览":"源码");
         if(show){
             browser.onPause();
@@ -178,15 +194,18 @@ final class HtmlPreview extends Dialog {
         }
     }
 
-    void pausePage(){paused=true;browser.onPause();}
-    void resumePage(){paused=false;if(!reading())browser.onResume();}
+    void pausePage(){paused=true;updateSensors();browser.onPause();}
+    void resumePage(){paused=false;if(!reading())browser.onResume();updateSensors();}
 
     private void runPage(){
         if(page==null)return;
+        loaded=false;
+        updateSensors();
         error=null;
         showSource(false);
         collapse();
-        browser.loadDataWithBaseURL("https://preview.invalid/",page,"text/html","UTF-8",null);
+        // An insecure, offline origin prevents implicit access to secure-context sensor APIs.
+        browser.loadDataWithBaseURL("http://preview.invalid/",page,"text/html","UTF-8",null);
     }
 
     @Override public void onBackPressed(){
@@ -207,6 +226,7 @@ final class HtmlPreview extends Dialog {
 
     @Override protected void onStop(){
         closed=true;
+        updateSensors();
         ((ViewGroup)browser.getParent()).removeView(browser);
         browser.destroy();
         super.onStop();

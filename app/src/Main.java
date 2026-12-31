@@ -156,8 +156,15 @@ public class Main extends Activity {
     }
     public void onPause(){resumed=false;if(preview!=null)preview.pausePage();js("if(typeof save==='function'){thread.pos=position;save()}");super.onPause();}
     HtmlPreview preview;
+    private PreviewSensors sensors;
+    synchronized PreviewSensors sensors(){
+        if(sensors==null)sensors=new PreviewSensors(this);
+        return sensors;
+    }
     WatchEditor editor;
     class Bridge{
+        @JavascriptInterface public String sensors()throws JSONException{return Main.this.sensors().status();}
+        @JavascriptInterface public void allowSensor(String key,boolean enabled){Main.this.sensors().allow(key,enabled);}
         @JavascriptInterface public String keepMode(){return KeepAlive.mode(Main.this);}
         @JavascriptInterface public void setKeepMode(String mode){KeepAlive.choose(Main.this,mode);}
         @JavascriptInterface public void task(String id,boolean active){KeepAlive.task(Main.this,"web:"+id,active);}

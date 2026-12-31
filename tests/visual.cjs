@@ -38,6 +38,25 @@ module.exports = async function testVisual(p) {
     await p.evaluate((s) => Visual.streaming(s), code('html', html) + '\n解释'),
     '正在生成交互页面…\n解释',
   )
+  await p.evaluate(() => {
+    const state = { acceleration: false, magnetic: false }
+    Watch.sensors = () => JSON.stringify(state)
+    Watch.allowSensor = (k, v) => {
+      if (k === 'all') Object.keys(state).forEach((key) => (state[key] = false))
+      else state[k] = v
+    }
+    tab('settings')
+  })
+  await p.locator('.row:has-text("HTML 传感器")').click()
+  await p.locator('.row:has-text("加速度计")').click()
+  await click('取消')
+  assert.equal(await p.evaluate(() => Visual.sensorPrompt()), '')
+  await p.locator('.row:has-text("加速度计")').click()
+  await click('确定')
+  assert.match(await p.evaluate(() => promptFor(thread)), /watchsensor/)
+  assert.doesNotMatch(await p.evaluate(() => Visual.sensorPrompt()), /magnetic/)
+  await click('关闭全部')
+  assert.equal(await p.evaluate(() => Visual.sensorPrompt()), '')
   await answer(code('mermaid', 'graph TD\nA-->B'))
   await p.waitForSelector('.visual .diagram svg', { state: 'attached' })
   await answer(plot('bar'))
