@@ -4,7 +4,7 @@
 
 Watch AI is an AI chat app for round and square Android watches running Android 11 or later. Bring your own provider account or API key. The APK includes no credentials or model credits.
 
-**[Download the main branch APK](https://github.com/DING-HAO-RAN/Watch-AI/raw/refs/heads/main/dist/WatchAI.apk)** · [Releases](https://github.com/DING-HAO-RAN/Watch-AI/releases) · [Provider example](dist/provider.example.json) · [License](LICENSE)
+**[Download ARMv7 APK](https://github.com/DING-HAO-RAN/Watch-AI/raw/refs/heads/main/dist/WatchAI.apk)** · [ARM64 APK](https://github.com/DING-HAO-RAN/Watch-AI/raw/refs/heads/main/dist/WatchAI-arm64.apk) · [Releases](https://github.com/DING-HAO-RAN/Watch-AI/releases) · [Provider example](dist/provider.example.json) · [License](LICENSE)
 
 Use [Background activity](#background-activity) to choose when Watch AI stays active after you leave the app.
 
@@ -20,6 +20,12 @@ Use [Background activity](#background-activity) to choose when Watch AI stays ac
    Replace `SERIAL` with the watch serial number. Updates require the same signing key. Uninstalling clears local data.
 2. Open **Configure model (配置模型) → Add provider (添加服务商)**. Select a protocol, enter the endpoint, API key and model ID, then save and enable the provider.
 3. Tap **输入问题** to type a question, confirm the text, then tap **发送**. Tap an answer for full-screen reading. Long-press a message to copy, quote or branch from it.
+
+## Codex networking
+
+Open **偏好设置 → Codex 网络**. Import your own HTTPS Clash/Mihomo subscription or a YAML file with a `proxies` list. Tap **选择节点** to choose a working node. Imports enable the built-in proxy. Update subscriptions manually with **更新订阅**. The app only uses the node list and stores subscription credentials encrypted on the watch.
+
+The [Mihomo v1.19.36 executable](https://github.com/MetaCubeX/mihomo/tree/v1.19.36) (GPL-3.0) runs on demand for chatgpt.com and auth.openai.com and shuts down after 15 seconds of inactivity. Other apps and providers keep their own routes. Disable the built-in proxy to use the HTTP proxy field or leave it blank for system routing.
 
 ## Background activity
 
@@ -41,13 +47,20 @@ Enable **偏好设置 → 可视化回答** to request charts, diagrams or inter
 
 For 3D scenes, use the bundled Three.js r162 globals `THREE` and `THREE.OrbitControls` without imports or a CDN. If WebGL 2 is unavailable, the renderer tries WebGL 1. A successful fallback no longer triggers an error badge. If WebGL cannot start, ask the model to redraw the scene using Canvas 2D. For other errors, tap **报错 → 源码** to inspect the message.
 
+## Sensors and usage dates
+
+Open **偏好设置 → HTML 传感器** and explicitly confirm each sensor you want offline pages to use. All are off by default. **关闭全部** revokes access. A foreground preview can listen for `watchsensor` events and read arrays such as `event.detail.acceleration` or `event.detail.magnetic` at up to 10 Hz. Viewing source or leaving the preview suspends sampling. Only enabled field names and units go into the model prompt.
+
+Tap the date on the usage overview to choose a range from the drop-down menu.
+
 ## Build and test
 
 Use PowerShell 7, Node.js, JDK 21, Android SDK 35 and Build Tools 35.0.1. Set `JAVA_HOME`, `ANDROID_HOME` and `GRADLE_USER_HOME`. The Gradle cache must contain ZXing Core 3.5.4. Browser tests require Edge and Playwright resolvable through `NODE_PATH`.
 
 ```powershell
 npm ci --ignore-scripts
-./build.ps1
+./build.ps1 # ARMv7
+./build.ps1 -Abi arm64-v8a # ARM64
 node tests/watch.cjs
 ```
 

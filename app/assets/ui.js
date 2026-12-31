@@ -20,6 +20,8 @@ const names = {
   settings: '偏好设置',
   keep: '后台保活',
   sensors: 'HTML 传感器',
+  codexNetwork: 'Codex 网络',
+  nodes: '选择节点',
   accounts: '账号与额度',
   wallpaper: '自定义壁纸',
   appearance: '显示与操作',
@@ -732,6 +734,7 @@ function render() {
   if (p === 'wallpaper') s += Wallpaper.panel()
   if (p === 'accounts') s += quotaUI()
   if (p === 'updates') s += updatesUI()
+  if (p === 'codexNetwork' || p === 'nodes') s += CodexNetwork.panel(p)
   if (p === 'sensors') s += Visual.sensorsUI()
   if (p === 'keep') {
     const current = Watch.keepMode()
@@ -937,23 +940,7 @@ function settingsUI() {
         },
         ['平铺', '按同名模型折叠', '按服务商折叠'][prefs.grouping || 0],
       ) +
-      row(
-        'settings',
-        'Codex 网络',
-        () =>
-          edit('HTTP 代理', prefs.codexProxy || '', (v) => {
-            if (
-              v &&
-              (!/^[a-zA-Z0-9.-]+:\d{1,5}$/.test(v) ||
-                +v.split(':')[1] > 65535 ||
-                +v.split(':')[1] === 0)
-            )
-              throw Error('请输入主机:端口，留空跟随系统')
-            prefs.codexProxy = v
-            savePrefs()
-          }),
-        prefs.codexProxy || '跟随系统 · 可填写主机和端口',
-      ) +
+      route('codexNetwork', 'Codex 网络', 'settings', CodexNetwork.label()) +
       route('assist') +
       route('data', '数据管理', 'archive') +
       route('phrases', '快捷短语', 'chat') +

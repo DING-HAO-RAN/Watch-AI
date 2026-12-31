@@ -43,6 +43,10 @@ function receive(key, data) {
         }
       return
     }
+    if (key === 'mihomo') {
+      CodexNetwork.finish(data)
+      return
+    }
     if (Speech.event(key, data)) return
     if (key === 'notice' || key === 'error') {
       notice(data)
@@ -60,6 +64,11 @@ function receive(key, data) {
       return
     }
     if (key === 'file') {
+      if (importMode === 'mihomo') {
+        importMode = ''
+        CodexNetwork.run('import', data)
+        return
+      }
       if (importMode === 'backup') {
         restore(JSON.parse(data))
         tab('history')
@@ -419,7 +428,7 @@ async function send() {
       )
     m.error = String(
       unreachable
-        ? 'Codex 连接失败，请检查手表网络或启动手表上的代理后重试。'
+        ? 'Codex 连接失败，请检查手表网络或在「偏好设置 → Codex 网络」切换节点。'
         : e.message,
     )
       .split(p.key || '\u0000')

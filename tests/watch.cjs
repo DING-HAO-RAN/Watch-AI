@@ -94,6 +94,14 @@ for (const kind of Object.keys(P.presets)) {
     })
     await p.addInitScript(() => {
       window.Watch = {
+        coreState: () => JSON.stringify(window.coreConfig || {enabled:false,nodes:[]}),
+        core(action,value){
+          if(action==='import')window.coreConfig={enabled:true,selected:'节点甲',nodes:['节点甲','节点乙']}
+          if(action==='select')coreConfig.selected=coreConfig.nodes[Number(value)]
+          if(action==='toggle')coreConfig.enabled=!coreConfig.enabled
+          if(action==='clear')delete window.coreConfig
+          receive('mihomo','完成')
+        },
         keepMode: () => localStorage.keepMode || 'task',
         setKeepMode: mode => { localStorage.keepMode = mode },
         task: (id, active) => (window.taskEvents ||= []).push([id, active]),
@@ -187,6 +195,16 @@ for (const kind of Object.keys(P.presets)) {
     await shot('home')
     await text('偏好设置')
     await shot('settings')
+    await click('.row:has-text("Codex 网络")')
+    await p.evaluate(()=>{importMode='mihomo';receive('file','proxies: []')})
+    await click('.row:has-text("选择节点")')
+    await text('节点乙')
+    assert.equal(await p.evaluate(()=>coreConfig.selected),'节点乙')
+    await click('.row:has-text("内置代理")')
+    assert.equal(await p.evaluate(()=>coreConfig.enabled),false)
+    await text('移除配置')
+    await text('确定')
+    await click('.bar button')
     await click('.row:has-text("后台保活"):has-text("仅任务期间")')
     for (const [label, mode] of [['全天保活','always'], ['关闭保活','off'], ['仅任务期间','task']]) {
       await click('.row:has-text("' + label + '")')

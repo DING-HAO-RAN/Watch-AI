@@ -153,7 +153,8 @@ final class Updates {
     private void download(Network network)throws Exception{
         report("正在下载 v"+latest+"…",true);
         File tmp=new File(host.getCacheDir(),"WatchAI.part.apk");
-        URL url=new URL(RELEASES+"download/v"+latest+"/WatchAI.apk");
+        String name=android.os.Process.is64Bit()?"WatchAI-arm64.apk":"WatchAI.apk";
+        URL url=new URL(RELEASES+"download/v"+latest+"/"+name);
         KeepAlive.task(host,"download",true);
         try{
             for(int i=0;i<5;i++){

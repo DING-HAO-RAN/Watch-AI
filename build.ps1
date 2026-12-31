@@ -1,5 +1,5 @@
 #requires -Version 7
-param([string]$Sdk=$env:ANDROID_HOME)
+param([string]$Sdk=$env:ANDROID_HOME,[ValidateSet('armeabi-v7a','arm64-v8a')][string]$Abi='armeabi-v7a')
 $ErrorActionPreference="Stop"
 $PSNativeCommandUseErrorActionPreference=$true
 Set-Location $PSScriptRoot
@@ -16,6 +16,7 @@ foreach($file in 'marked/marked.min.js','katex/dist/katex.min.js','katex/dist/ka
 }
 node -e "const es=require('esbuild');es.buildSync({entryPoints:['node_modules/marked/marked.min.js'],target:'chrome83',format:'iife',minify:true,outfile:'.build/assets/marked.min.js'})"
 node tools/build-preview.cjs
+& ./tools/mihomo.ps1 -Abi $Abi
 Copy-Item node_modules/katex/dist/fonts/*.woff2 .build/assets/fonts/
 foreach($lib in 'marked','katex','dompurify','@highlightjs/cdn-assets','mermaid','three'){
  Get-ChildItem "node_modules/$lib/LICENSE*" -File | ForEach-Object {Copy-Item $_.FullName (".build/assets/"+($lib.Split('/')[-1])+"-LICENSE.txt")}
@@ -28,14 +29,14 @@ javac -encoding UTF-8 --release 11 -classpath "$jar;$qr" -d .build/classes (Get-
 jar cf .build/native.jar -C .build/classes .
 java -cp "$bt/lib/d8.jar" com.android.tools.r8.D8 --lib $jar --min-api 30 --output .build .build/native.jar $qr
 # Windows aapt2 emits backslashes for nested assets. jar preserves URL separators.
-jar uf .build/base.apk -C .build classes.dex -C .build assets
+jar uf .build/base.apk -C .build classes.dex -C .build assets -C .build "lib/$Abi/libmihomo.so"
 & "$bt/zipalign.exe" -f 4 .build/base.apk .build/aligned.apk
 if(!(Test-Path .build/watch.jks)){
  $secret=[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
  Set-Content .build/watch.pass $secret
  keytool -genkeypair -keystore .build/watch.jks -storepass:file .build/watch.pass -alias watch -keyalg RSA -keysize 3072 -validity 10000 -dname 'CN=Watch AI'
 }
-$apk="dist/WatchAI.apk"
+$apk=if($Abi -eq 'arm64-v8a'){'dist/WatchAI-arm64.apk'}else{'dist/WatchAI.apk'}
 java -jar "$bt/lib/apksigner.jar" sign --ks .build/watch.jks --ks-pass file:.build/watch.pass --out $apk .build/aligned.apk
 java -jar "$bt/lib/apksigner.jar" verify --verbose $apk
 & "$bt/aapt.exe" dump badging $apk | Select-String 'package:|sdkVersion|launchable'

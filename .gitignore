@@ -5,6 +5,7 @@ node_modules/
 dist/*
 !dist/provider.example.json
 !dist/WatchAI.apk
+!dist/WatchAI-arm64.apk
 docs/superpowers/
 .env
 .env.*

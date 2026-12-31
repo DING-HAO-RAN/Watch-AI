@@ -4,7 +4,7 @@
 
 在 Android 圆屏或方屏手表上直接提问、查资料、读公式。配置好模型后，手表自行联网请求服务，日常对话无需电脑或手机转发。历史对话保存在手表上，离线也能阅读。
 
-**[下载最新版 APK（主分支）](https://github.com/DING-HAO-RAN/Watch-AI/raw/refs/heads/main/dist/WatchAI.apk)** · [正式发布](https://github.com/DING-HAO-RAN/Watch-AI/releases) · [配置示例](dist/provider.example.json) · [本地构建](#开发) · [许可条款](LICENSE)
+**[下载 ARMv7 版 APK](https://github.com/DING-HAO-RAN/Watch-AI/raw/refs/heads/main/dist/WatchAI.apk)** · [ARM64 版 APK](https://github.com/DING-HAO-RAN/Watch-AI/raw/refs/heads/main/dist/WatchAI-arm64.apk) · [正式发布](https://github.com/DING-HAO-RAN/Watch-AI/releases) · [配置示例](dist/provider.example.json) · [本地构建](#开发) · [许可条款](LICENSE)
 
 安装后可在[后台保活](#后台保活)中选择离开应用后如何处理任务。
 
@@ -62,13 +62,13 @@
 
 从 v1.8.0 起，打开「偏好设置 → 应用更新」可手动检查 GitHub 正式版或关闭自动更新。默认每天首次联网打开时检查一次。Wi-Fi 下自动下载安装包，使用其他网络时需点「下载」确认。更新提示出现后，在此页点「安装」，首次使用按系统提示允许 Watch AI 安装应用，再确认覆盖安装。
 
-检查失败时可稍后手动重试。应用只接受本仓库正式发布的同包名、同签名且版本更高的 `WatchAI.apk`。发布时使用 `v主版本.次版本.修订号` 标签并递增 versionCode。
+检查失败时可稍后手动重试。应用只接受本仓库正式发布的同包名、同签名且版本更高的安装包。发布时同时上传 `WatchAI.apk`（ARMv7）和 `WatchAI-arm64.apk`（ARM64），使用 `v主版本.次版本.修订号` 标签并递增 versionCode。
 
 ## 第一次提问
 
 支持 Android 11 及以上的圆屏和方屏手表，默认跟随 Android 报告的屏幕形状。圆屏以 OPPO Watch X3（466 × 466）为基准。安装包不附带账号、密钥或模型额度。
 
-1. **安装应用**。下载上方的 `WatchAI.apk`，用手表安装工具安装。更新时使用同一签名的 APK 覆盖安装。
+1. **安装应用**。按手表系统架构选择上方的 APK（OPPO OWW261 选 ARMv7），用手表安装工具安装。更新时使用同一签名的 APK 覆盖安装。
 2. **连接模型**。点顶部「配置模型」→「添加服务商」。选择协议，填入服务地址、API Key 和服务商提供的模型 ID，保存并启用。已有 Codex 或 WorkBuddy 账号可参考下方的[账号授权说明](#账号授权与续期)。
 3. **发送问题**。点「输入问题」，使用手表系统键盘输入，确认后点「发送」。试试问「为什么洛伦兹力不做功？用一个公式解释」。
 4. **阅读回答**。点正文进入沉浸阅读，轻点再次唤出工具栏。点公式可放大，长按回答可复制原文、朗读或继续追问。
@@ -138,13 +138,21 @@ HTML 必须使用标注为 `html` 的代码块，单个页面最多 20 万字符
 
 **3D 预览**按需加载离线 Three.js r162。直接使用全局 `THREE` 和 `THREE.OrbitControls`，无需导入模块。WebGL 2 不可用时会尝试 WebGL 1，回退成功不会显示报错。如果提示「无法启动 WebGL」，可以追问「请改用 Canvas 2D 绘制，不使用 WebGL」。出现其他错误时，点「报错 → 源码」查看原因。
 
+### 在 HTML 中使用手表传感器
+
+先开启「可视化回答」，再进入「偏好设置 → HTML 传感器」。只列出设备具备的传感器，默认全部关闭。点选需要的项目，确认授权后对后续 HTML 持续生效。可逐项撤销或点「关闭全部」。授权不随聊天备份导入。
+
+例如，启用加速度计后可要求模型「用 HTML 做一个随手腕倾斜移动的小球」。模型只会知道已授权的字段名和单位。需要实时数据的页面通过 `window.addEventListener('watchsensor', e => { const xyz = e.detail.acceleration })` 读取数组，三轴按 x、y、z 排列，标量取第一个值。可用字段包括 acceleration、magnetic、gyro、gravity、linear、light、pressure、proximity、temperature、humidity。数据未到达时字段可能为空。
+
+仅在订阅此事件的预览位于前台时采样，推送频率至多约 10 Hz。切到源码、失去焦点或退出时暂停。应用不保存读数，不将读数加入提示词，生成的页面无法调用聊天原生桥。
+
 ### 查看 Token 与费用
 
 价目表随安装包离线使用。在项目根目录运行 `./tools/update-prices.ps1` 后重新构建即可刷新 [Models.dev](https://models.dev/api.json)、[LiteLLM](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json) 和 [美元汇率](https://www.exchangerate-api.com/) 快照。[DeepSeek](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) 的 Flash 和 V4 Pro 使用人民币时段价，按北京时间工作日估算，未扣除法定节假日。已记录的金额保留，缺价历史按现有价格补算。仅估算 Token，不含图片、搜索等单独收费项目。
 
 <img src="docs/watch/trend.png" width="233" alt="近七天用量趋势，圆屏模拟数据">
 
-进入「用量统计」，点时间切换统计范围，点圆环查看明细。多轮搜索产生的模型调用按回答汇总，单条详情保留各轮原始用量。
+进入「用量统计」，点日期展开下拉菜单，选择今天、昨天、近七天、本月或全部，再点圆环查看明细。多轮搜索产生的模型调用按回答汇总，单条详情保留各轮原始用量。
 
 点「趋势」查看含今天在内的七个自然日，切换 Token、预估费用、WorkBuddy 积分或请求次数。点折线上的日期查看当天数值，点「排行」查看模型或服务商排名，再点一项查看明细。没有请求的日期记为零，数据未知时折线断开。
 
@@ -228,7 +236,11 @@ HTML 必须使用标注为 `html` 的代码块，单个页面最多 20 万字符
 
 </details>
 
-Codex 需要手表网络能够访问 chatgpt.com。可启动手表已有的网络代理，或者在「偏好设置 → Codex 网络」填写可用的 HTTP 代理主机和端口。留空跟随系统，其他服务商不受此项影响。
+**Codex 网络**。在「偏好设置 → Codex 网络」导入自己的 HTTPS Clash / Mihomo 订阅，或选择含 `proxies` 列表的 YAML 文件，再点「选择节点」。只含远程 provider 引用的配置请改用实际节点订阅。首次导入默认选第一项，建议选能访问 Codex 的节点。订阅可手动更新，更新时保留仍存在的选项。应用不提供节点。
+
+导入成功后自动启用。仅访问 chatgpt.com 和 auth.openai.com 的应用请求走本机 Mihomo，其他渠道及其他应用不受影响。请求启动内核，最后一个连接释放约 15 秒后关闭。连接失败时可切换节点；关闭内置代理后使用本页的 HTTP 代理，留空跟随系统。移除配置会删除本机订阅和节点。订阅地址和节点内容加密保存在设备上，不进入聊天备份。
+
+应用内置 [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.36) 官方独立程序，按 GPL-3.0 授权，见[对应源码](https://github.com/MetaCubeX/mihomo/tree/v1.19.36)。导入时仅读取节点，忽略订阅中的监听端口、分流和 DNS 等全局设置。
 
 ## 联网搜索
 
@@ -252,7 +264,7 @@ Codex 需要手表网络能够访问 chatgpt.com。可启动手表已有的网�
 
 ## 开发
 
-用 PowerShell 7、JDK 21、Android SDK 35 与 Build Tools 35.0.1。设置 JAVA_HOME、ANDROID_HOME、GRADLE_USER_HOME，使用 Gradle 缓存里的 ZXing Core 3.5.4。运行 npm ci --ignore-scripts 后执行 ./build.ps1。保留 .build/watch.jks 与 .build/watch.pass 以便后续覆盖安装，勿提交或公开。
+用 PowerShell 7、JDK 21、Android SDK 35 与 Build Tools 35.0.1。设置 JAVA_HOME、ANDROID_HOME、GRADLE_USER_HOME，使用 Gradle 缓存里的 ZXing Core 3.5.4。运行 npm ci --ignore-scripts 后执行 `./build.ps1` 构建 ARMv7，执行 `./build.ps1 -Abi arm64-v8a` 构建 ARM64。首次构建从 GitHub 获取对应架构的内核和许可，缓存于 `.build/mihomo`。保留 .build/watch.jks 与 .build/watch.pass 以便后续覆盖安装，勿提交或公开。
 
 app/src/Main.java 负责本地资源载入、SQLite、Android Keystore、网络和设备能力。app/assets 内为离线页面。新增协议可在启动前调用 Protocol.register(kind, [name, base, models], adapter)，实现 build、parse 和可选的 options。搜索适配器用 Search.register(kind, adapter) 注册，modes 声明模式，prepare 执行独立检索，apply 添加原生搜索工具。扩展随 APK 更新加载。页面测试使用 Playwright 和 Edge，构建后运行 node tests/watch.cjs，需能从 NODE_PATH 解析 playwright。测试替代原生桥接与网络，不会访问真实账户。
 

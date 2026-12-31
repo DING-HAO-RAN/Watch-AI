@@ -1,0 +1,29 @@
+port: 0
+allow-lan: false
+bind-address: 127.0.0.1
+mode: rule
+ipv6: true
+log-level: silent
+external-controller: 127.0.0.1:CONTROL_PORT
+secret: "CONTROL_SECRET"
+profile:
+  store-selected: false
+listeners:
+  - name: codex
+    type: http
+    listen: 127.0.0.1
+    port: PROXY_PORT
+proxy-providers:
+  watch:
+    type: file
+    path: ./nodes.yaml
+    health-check:
+      enable: false
+proxy-groups:
+  - name: WatchAI
+    type: select
+    use: [watch]
+rules:
+  - DOMAIN,chatgpt.com,WatchAI
+  - DOMAIN,auth.openai.com,WatchAI
+  - MATCH,REJECT

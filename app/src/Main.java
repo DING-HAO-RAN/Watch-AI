@@ -27,6 +27,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 public class Main extends Activity {
     WebView web;
     Updates updates;
+    Mihomo mihomo;
     boolean resumed;
     SQLiteDatabase db;
     static SecretKey key;
@@ -36,6 +37,7 @@ public class Main extends Activity {
     String export;
     final ExecutorService pool=Executors.newCachedThreadPool();
     final Map<String,HttpURLConnection> calls=new ConcurrentHashMap<>();
+    final Set<String> startingRequests=ConcurrentHashMap.newKeySet();
     boolean alive=true;
     static final String ROOT="https://watch.invalid/";
     public void onCreate(Bundle state){
@@ -44,6 +46,7 @@ public class Main extends Activity {
         db.execSQL("CREATE TABLE IF NOT EXISTS records (k TEXT PRIMARY KEY,v TEXT)");
         initKey();
         updates=new Updates(this);
+        mihomo=new Mihomo(this);
         startPage();
     }
     static synchronized void initKey(){
@@ -104,12 +107,14 @@ public class Main extends Activity {
     }
     protected void onDestroy(){
         alive=false;
+        startingRequests.clear();
         KeepAlive.clear(this);
         if(preview!=null)preview.dismiss();
         if(editor!=null)editor.dismiss();
         if(tts!=null)tts.shutdown();
         releaseMic();
         for(HttpURLConnection c:calls.values())pool.execute(c::disconnect);
+        pool.execute(mihomo::close);
         pool.shutdown();
         web.destroy();db.close();super.onDestroy();
     }
@@ -163,6 +168,8 @@ public class Main extends Activity {
     }
     WatchEditor editor;
     class Bridge{
+        @JavascriptInterface public String coreState()throws JSONException{return mihomo.state();}
+        @JavascriptInterface public void core(String action,String value){mihomo.configure(action,value);}
         @JavascriptInterface public String sensors()throws JSONException{return Main.this.sensors().status();}
         @JavascriptInterface public void allowSensor(String key,boolean enabled){Main.this.sensors().allow(key,enabled);}
         @JavascriptInterface public String keepMode(){return KeepAlive.mode(Main.this);}
@@ -241,8 +248,15 @@ public class Main extends Activity {
             }));
         });}
         @JavascriptInterface public void discardRecording(){runOnUiThread(Main.this::releaseMic);}
-        @JavascriptInterface public void cancel(String id){pool.execute(()->{HttpURLConnection c=calls.remove(id);if(c!=null)c.disconnect();});}
-        @JavascriptInterface public void request(String id,String json){pool.execute(()->fetch(id,json));}
+        @JavascriptInterface public void cancel(String id){
+            startingRequests.remove(id);
+            HttpURLConnection c=calls.remove(id);
+            if(c!=null)pool.execute(c::disconnect);
+        }
+        @JavascriptInterface public void request(String id,String json){
+            startingRequests.add(id);
+            pool.execute(()->fetch(id,json));
+        }
         @JavascriptInterface public void pick(String type){runOnUiThread(()->{
             try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type),1);}
             catch(Exception e){signal("error","文件选择器不可用");}
@@ -339,17 +353,24 @@ public class Main extends Activity {
         });
     }
     void fetch(String id,String json){
+        boolean leased=false;
         HttpURLConnection c=null;
         try{
             JSONObject req=new JSONObject(json);
             URL url=new URL(req.getString("url"));
             boolean explicitHttp=url.getProtocol().equals("http")&&url.getPath().endsWith("/chat/completions")&&url.toString().equals(req.optString("approvedHttp"));
             if(!explicitHttp&&!url.getProtocol().equals("https")&&!(url.getProtocol().equals("http")&&url.getHost().matches("localhost|127\\.0\\.0\\.1|(?:10|192\\.168|172\\.(?:1[6-9]|2[0-9]|3[01]))\\.[0-9.]+")))throw new IOException("公网地址需要 HTTPS");
-            if(req.has("proxy") && ("chatgpt.com".equals(url.getHost())||"auth.openai.com".equals(url.getHost()))){
+            boolean codex="https".equals(url.getProtocol())&&("chatgpt.com".equals(url.getHost())||"auth.openai.com".equals(url.getHost()));
+            if(codex && mihomo.enabled()){
+                Proxy proxy=mihomo.acquire();
+                leased=true;
+                c=(HttpURLConnection)url.openConnection(proxy);
+            }else if(codex && req.has("proxy")){
                 URI proxy=URI.create("http://"+req.getString("proxy"));
                 c=(HttpURLConnection)url.openConnection(new Proxy(Proxy.Type.HTTP,new InetSocketAddress(proxy.getHost(),proxy.getPort())));
             }else c=(HttpURLConnection)url.openConnection();
             calls.put(id,c);
+            if(!startingRequests.remove(id))return;
             c.setInstanceFollowRedirects(false);c.setConnectTimeout(20000);c.setReadTimeout(req.optInt("timeout",120)*1000);
             JSONObject h=req.getJSONObject("headers");
             for(Iterator<String> it=h.keys();it.hasNext();){String k=it.next();c.setRequestProperty(k,h.getString(k));}
@@ -417,7 +438,10 @@ public class Main extends Activity {
             if(!ok)throw new IOException("HTTP "+status+" "+buf);
             if(buf.toString().trim().length()>0)signal(id,buf.toString());
             signal(id,"");
-        }catch(Exception e){signal("!"+id,e.getMessage()==null?"连接失败":e.getMessage());}
-        finally{if(c!=null){calls.remove(id,c);c.disconnect();}}
+        }catch(Exception e){
+            if(startingRequests.remove(id)||calls.containsKey(id))
+                signal("!"+id,e.getMessage()==null?"连接失败":e.getMessage());
+        }
+        finally{if(c!=null){calls.remove(id,c);c.disconnect();}if(leased)mihomo.release();}
     }
 }
