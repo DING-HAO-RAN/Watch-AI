@@ -272,13 +272,14 @@ async function refreshRates(x) {
   if (JSON.stringify(x.rates) === JSON.stringify(rates)) return
   x.rates = rates
   saveProviders()
-  if (page === 'models' || page === 'choices') {
+  if (!Order.active() && (page === 'models' || page === 'choices')) {
     const top = $('.list')?.scrollTop
     render()
     if (top) $('.list').scrollTop = top
   }
 }
-let choices
+let choices, choiceScope
+const modelKey = ({ x, m }) => JSON.stringify([x.id, m])
 function modelRow({ x, m }, nested = false) {
   const supplier = nested && prefs.grouping === 1
   return row(
@@ -305,20 +306,32 @@ function modelList() {
       if (!groups.has(key)) groups.set(key, [])
       groups.get(key).push({ x, m })
     }
-  return Array.from(groups, ([key, items]) => {
-    if (items.length === 1) return modelRow(items[0])
-    const byModel = prefs.grouping === 1
-    return row(
-      'models',
-      byModel ? key : accountLabel(key),
-      () => {
-        choices = items
-        go('choices')
-      },
-      items.length + (byModel ? ' 个服务商' : ' 个模型'),
-      items.some(({ x, m }) => provider() === x && selected() === m),
-    )
-  }).join('')
+  const identity = ([key, items]) =>
+    prefs.grouping === 1
+      ? key
+      : prefs.grouping === 2
+        ? key.id
+        : modelKey(items[0])
+  return Order.rows(
+    'models.' + (prefs.grouping || 0),
+    Array.from(groups),
+    identity,
+    ([key, items]) => {
+      if (items.length === 1) return modelRow(items[0])
+      const byModel = prefs.grouping === 1
+      return row(
+        'models',
+        byModel ? key : accountLabel(key),
+        () => {
+          choiceScope = JSON.stringify([prefs.grouping, identity([key, items])])
+          choices = items
+          go('choices')
+        },
+        items.length + (byModel ? ' 个服务商' : ' 个模型'),
+        items.some(({ x, m }) => provider() === x && selected() === m),
+      )
+    },
+  )
 }
 function providerUI(p) {
   if (p === 'login' && qrImage)
@@ -341,8 +354,11 @@ function providerUI(p) {
     return list(
       route('add', '添加服务商', 'new') +
         route('accounts', '账号与额度', 'stats') +
-        providers
-          .map((x) =>
+        Order.rows(
+          'providers',
+          providers,
+          (x) => x.id,
+          (x) =>
             row(
               'models',
               accountLabel(x),
@@ -351,11 +367,14 @@ function providerUI(p) {
                 ? '旧导入 · 重新登录后可用'
                 : x.models.length + ' 个模型',
             ),
-          )
-          .join(''),
+        ),
     )
   if (p === 'choices')
-    return list(choices.map((item) => modelRow(item, true)).join(''))
+    return list(
+      Order.rows('choices.' + choiceScope, choices, modelKey, (item) =>
+        modelRow(item, true),
+      ),
+    )
   if (p === 'models')
     return (
       list(modelList() + route('add', '添加服务商', 'new')) +

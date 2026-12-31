@@ -298,6 +298,7 @@ function isSquare() {
   )
 }
 function render() {
+  Order.stop()
   const square = isSquare()
   const settingsTop =
     face.dataset.page === page && page === 'settings'
@@ -782,6 +783,7 @@ function render() {
   Visual.reset()
   if (readerCache?.thread !== thread) readerCache = null
   face.innerHTML = s
+  if (['providers', 'models', 'choices'].includes(p)) Order.mount()
   if (settingsTop) $('.list').scrollTop = settingsTop
   if (p === 'price') mountTrend()
   face.classList.toggle('with-bottom', square && !!$('.bottom'))

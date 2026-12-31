@@ -624,6 +624,7 @@ for (const kind of Object.keys(P.presets)) {
       prefs.grouping = 1
       go('models')
     })
+    await require('./order.cjs')(p)
     await click('.list button:has-text("shared")')
     assert.match(await p.innerText('.list'), /0.05×/)
     await p.evaluate(() => {
