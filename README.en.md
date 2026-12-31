@@ -27,6 +27,8 @@ Open **偏好设置 → Codex 网络**. Import your own HTTPS Clash/Mihomo subsc
 
 The [Mihomo v1.19.36 executable](https://github.com/MetaCubeX/mihomo/tree/v1.19.36) (GPL-3.0) runs on demand for chatgpt.com and auth.openai.com and shuts down after 15 seconds of inactivity. Other apps and providers keep their own routes. Disable the built-in proxy to use the HTTP proxy field or leave it blank for system routing.
 
+Press and hold a model, group, nested option or provider to reorder it. Drag to the edge to scroll. Each list remembers its own order.
+
 ## Background activity
 
 Open **偏好设置 → 后台保活**. The watch saves changes immediately.
@@ -45,9 +47,13 @@ Go to **Preferences → Display and controls → Triple-space line break** (偏�
 
 Enable **偏好设置 → 可视化回答** to request charts, diagrams or interactive HTML. Ask for a self-contained `html` code block with inline CSS and JavaScript, then tap **运行**. Previews cannot load remote resources or access the chat's native bridge. Closing a preview discards its runtime state.
 
+Pinch to shrink or enlarge the page. Tap **••• → 整页** to fit the page, **移动** to pan freely, **交互** to resume interacting or **复位** to reset the view.
+
 For 3D scenes, use the bundled Three.js r162 globals `THREE` and `THREE.OrbitControls` without imports or a CDN. If WebGL 2 is unavailable, the renderer tries WebGL 1. A successful fallback no longer triggers an error badge. If WebGL cannot start, ask the model to redraw the scene using Canvas 2D. For other errors, tap **报错 → 源码** to inspect the message.
 
 ## Sensors and usage dates
+
+Open **趣味功能 → 传感器数据** at the bottom of the main menu. Confirm access to view live plots or numerical readings. Sampling stops when the panel leaves the foreground. **撤销面板授权** revokes access. This permission is independent of HTML.
 
 Open **偏好设置 → HTML 传感器** and explicitly confirm each sensor you want offline pages to use. All are off by default. **关闭全部** revokes access. A foreground preview can listen for `watchsensor` events and read arrays such as `event.detail.acceleration` or `event.detail.magnetic` at up to 10 Hz. Viewing source or leaving the preview suspends sampling. Only enabled field names and units go into the model prompt.
 
