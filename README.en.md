@@ -4,7 +4,7 @@
 
 Watch AI is an AI chat app for round and square Android watches running Android 11 or later. Bring your own provider account or API key. The APK includes no credentials or model credits.
 
-**[Download v1.14.0 ARMv7 APK](https://github.com/DING-HAO-RAN/Watch-AI/releases/download/v1.14.0/WatchAI.apk)** · [ARM64 APK](https://github.com/DING-HAO-RAN/Watch-AI/releases/download/v1.14.0/WatchAI-arm64.apk) · [Releases](https://github.com/DING-HAO-RAN/Watch-AI/releases) · [Provider example](dist/provider.example.json) · [License](LICENSE)
+**[Download v1.15.1 ARMv7 APK](https://github.com/DING-HAO-RAN/Watch-AI/releases/download/v1.15.1/WatchAI.apk)** · [ARM64 APK](https://github.com/DING-HAO-RAN/Watch-AI/releases/download/v1.15.1/WatchAI-arm64.apk) · [Releases](https://github.com/DING-HAO-RAN/Watch-AI/releases) · [Provider example](dist/provider.example.json) · [License](LICENSE)
 
 Choose ARMv7 for the OPPO OWW261. Use [Background activity](#background-activity) to choose when Watch AI stays active after you leave the app.
 
@@ -25,7 +25,7 @@ Choose ARMv7 for the OPPO OWW261. Use [Background activity](#background-activity
 
 Open **偏好设置 → Codex 网络**. Import your own HTTPS Clash/Mihomo subscription or a YAML file with a `proxies` list. Tap **选择节点** to choose a working node. Imports enable the built-in proxy. Update subscriptions manually with **更新订阅**. An authorized ADB import can also copy the subscription, node list and selected node from a computer. The watch keeps an independent copy. The app only uses the node list and stores subscription credentials encrypted on the watch.
 
-The [Mihomo v1.19.36 executable](https://github.com/MetaCubeX/mihomo/tree/v1.19.36) (GPL-3.0) runs on demand for chatgpt.com and auth.openai.com and shuts down after 15 seconds of inactivity. Other apps and providers keep their own routes. Disable the built-in proxy to use the HTTP proxy field or leave it blank for system routing.
+The [Mihomo v1.19.36 executable](https://github.com/MetaCubeX/mihomo/tree/v1.19.36) (GPL-3.0) runs on demand for chatgpt.com and auth.openai.com and shuts down after 15 seconds of inactivity. Other apps and providers keep their own routes. To check the connection, tap a Codex account under **账号与额度**. If no nodes load, refresh the subscription. If the connection fails, switch nodes and tap the account again. Disable the built-in proxy to use the HTTP proxy field or leave it blank for system routing.
 
 Press and hold a model, group, nested option or provider to reorder it. Drag to the edge to scroll. Each list remembers its own order.
 
