@@ -38,20 +38,22 @@ final class Mihomo {
     }
 
     void configure(String action,String value){
-        KeepAlive.task(host,"mihomo-config",true);
+        boolean downloading="subscribe".equals(action)||"refresh".equals(action);
+        if(downloading)KeepAlive.task(host,"mihomo-config",true);
         host.pool.execute(()->{
             String message;
             try{
                 String source=null,url="";
                 if(action.equals("refresh"))url=Main.crypt(prefs.getString("url",""),false);
                 if(action.equals("subscribe"))url=value;
-                if(action.equals("subscribe")||action.equals("refresh"))source=download(url);
+                if(downloading)source=download(url);
                 if(action.equals("import"))source=value;
                 message=apply(action,value,source,url);
             }catch(Exception e){
                 message="未能载入，请检查订阅、节点格式与网络";
+            }finally{
+                if(downloading)KeepAlive.task(host,"mihomo-config",false);
             }
-            KeepAlive.task(host,"mihomo-config",false);
             host.signal("mihomo",message);
         });
     }

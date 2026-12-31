@@ -82,8 +82,14 @@ public final class KeepAlive extends Service {
     }
 
     @Override public int onStartCommand(Intent intent,int flags,int startId){
+        // A startForegroundService request still requires promotion if the task ended.
+        if(!needed(this)){
+            promote(false,false,0);
+            update();
+            return START_NOT_STICKY;
+        }
         update();
-        return needed(this)?START_STICKY:START_NOT_STICKY;
+        return START_STICKY;
     }
 
     private void update(){
@@ -98,11 +104,15 @@ public final class KeepAlive extends Service {
         boolean mic=tasks.contains("microphone");
         int state=(busy?1:0)+(mic?2:0)+(mode(this).equals("always")?4:0);
         if(shown==state && (!busy || cpu.isHeld()))return;
+        promote(busy,mic,state);
+    }
+
+    private void promote(boolean busy,boolean mic,int state){
         Intent open=new Intent(this,Main.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
         Notification notification=new Notification.Builder(this,CHANNEL)
             .setSmallIcon(getApplicationInfo().icon)
             .setContentTitle("Watch AI")
-            .setContentText(mic?"正在录音":busy?"正在执行任务":"全天保活已开启")
+            .setContentText(mic?"正在录音":busy?"正在执行任务":state==0?"任务已结束":"全天保活已开启")
             .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
             .setContentIntent(PendingIntent.getActivity(this,0,open,PendingIntent.FLAG_IMMUTABLE))
             .build();
