@@ -4,7 +4,7 @@
 
 在 Android 圆屏或方屏手表上直接提问、查资料、读公式。配置好模型后，手表自行联网请求服务，日常对话无需电脑或手机转发。历史对话保存在手表上，离线也能阅读。
 
-**[下载 v1.13.0 ARMv7 版 APK](https://github.com/DING-HAO-RAN/Watch-AI/releases/download/v1.13.0/WatchAI.apk)** · [ARM64 版 APK](https://github.com/DING-HAO-RAN/Watch-AI/releases/download/v1.13.0/WatchAI-arm64.apk) · [正式发布](https://github.com/DING-HAO-RAN/Watch-AI/releases) · [配置示例](dist/provider.example.json) · [本地构建](#开发) · [许可条款](LICENSE)
+**[下载 v1.14.0 ARMv7 版 APK](https://github.com/DING-HAO-RAN/Watch-AI/releases/download/v1.14.0/WatchAI.apk)** · [ARM64 版 APK](https://github.com/DING-HAO-RAN/Watch-AI/releases/download/v1.14.0/WatchAI-arm64.apk) · [正式发布](https://github.com/DING-HAO-RAN/Watch-AI/releases) · [配置示例](dist/provider.example.json) · [本地构建](#开发) · [许可条款](LICENSE)
 
 安装后可在[后台保活](#后台保活)中选择离开应用后如何处理任务。
 

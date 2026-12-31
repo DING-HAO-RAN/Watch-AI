@@ -4,7 +4,7 @@
 
 Watch AI is an AI chat app for round and square Android watches running Android 11 or later. Bring your own provider account or API key. The APK includes no credentials or model credits.
 
-**[Download v1.13.0 ARMv7 APK](https://github.com/DING-HAO-RAN/Watch-AI/releases/download/v1.13.0/WatchAI.apk)** · [ARM64 APK](https://github.com/DING-HAO-RAN/Watch-AI/releases/download/v1.13.0/WatchAI-arm64.apk) · [Releases](https://github.com/DING-HAO-RAN/Watch-AI/releases) · [Provider example](dist/provider.example.json) · [License](LICENSE)
+**[Download v1.14.0 ARMv7 APK](https://github.com/DING-HAO-RAN/Watch-AI/releases/download/v1.14.0/WatchAI.apk)** · [ARM64 APK](https://github.com/DING-HAO-RAN/Watch-AI/releases/download/v1.14.0/WatchAI-arm64.apk) · [Releases](https://github.com/DING-HAO-RAN/Watch-AI/releases) · [Provider example](dist/provider.example.json) · [License](LICENSE)
 
 Choose ARMv7 for the OPPO OWW261. Use [Background activity](#background-activity) to choose when Watch AI stays active after you leave the app.
 
