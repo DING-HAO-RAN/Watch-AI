@@ -27,6 +27,34 @@
 .stat-switch svg {
   width: 21px;
 }
+.period-menu {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 12;
+  background: rgba(0, 0, 0, 0.48);
+}
+.period-menu > div {
+  width: 172px;
+  margin: min(28vh, 130px) auto 0;
+  border: 1px solid #514969;
+  border-radius: 24px;
+  background: #1b1927;
+  padding: 5px;
+  box-shadow: 0 8px 28px #0009;
+}
+.stat-switch .period-menu button {
+  width: 100%;
+  min-height: 0;
+  height: min(11vh, 48px);
+  background: transparent;
+}
+.stat-switch .period-menu .chosen {
+  background: #403657;
+  color: #eadfff;
+}
 .ring {
   display: grid;
   place-items: center;

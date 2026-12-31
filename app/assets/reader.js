@@ -416,6 +416,7 @@ function trigger(fn) {
   }
 }
 face.addEventListener('click', (e) => {
+  if(e.target.matches('.period-menu')){closePeriod();return}
   if (held) {
     held = false
     return

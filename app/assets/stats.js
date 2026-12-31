@@ -1,3 +1,11 @@
+const periods = ['今天', '昨天', '近七天', '本月', '全部']
+function closePeriod() {
+  const menu = $('.period-menu')
+  if (!menu || menu.hidden) return false
+  menu.hidden = true
+  $('.period').setAttribute('aria-expanded', 'false')
+  return true
+}
 function usageRows(range = period, today = new Date()) {
   today.setHours(0, 0, 0, 0)
   const day = (offset) =>
@@ -357,13 +365,27 @@ function statsUI(p) {
     return (
       '<div class="stat-switch">' +
       btn(
-        ['今天', '昨天', '近七天', '本月', '全部'][period] + icon('down'),
+        periods[period] + icon('down'),
         () => {
-          period = (period + 1) % 5
-          render()
+          $('.period-menu').hidden = false
+          $('.period').setAttribute('aria-expanded', 'true')
         },
         'period',
       ) +
+      '<div class="period-menu" hidden><div role="listbox" aria-label="统计日期">' +
+      periods
+        .map((label, i) =>
+          btn(
+            label + (i === period ? icon('check') : ''),
+            () => {
+              period = i
+              render()
+            },
+            i === period ? 'chosen' : '',
+          ),
+        )
+        .join('') +
+      '</div></div>' +
       btn(
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 18L9 10L14 14L22 5M15 5H22V12"/></svg>趋势',
         () => go('price'),

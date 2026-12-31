@@ -174,7 +174,7 @@ function tab(p) {
   render()
 }
 function back() {
-  if (Visual.closePlot()) return
+  if (closePeriod() || Visual.closePlot()) return
   if (page === 'permission' && MCP.pending()) return MCP.decide(false)
   if (page === 'zoom') expanded = ''
   const anchor = page === 'read' ? readingAnchor($('.chat')) : null
