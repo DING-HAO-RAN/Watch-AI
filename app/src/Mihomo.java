@@ -49,6 +49,8 @@ final class Mihomo {
                 if(downloading)source=download(url);
                 if(action.equals("import"))source=value;
                 message=apply(action,value,source,url);
+            }catch(ProxyFailure e){
+                message=e.getMessage();
             }catch(Exception e){
                 message="未能载入，请检查订阅、节点格式与网络";
             }finally{
@@ -169,6 +171,10 @@ final class Mihomo {
         }finally{c.disconnect();}
     }
 
+    private static final class ProxyFailure extends IOException {
+        ProxyFailure(String reason){super("内置代理："+reason);}
+    }
+
     private JSONArray start(String source)throws Exception{
         if(source.trim().isEmpty()||source.getBytes(UTF_8).length>4194304)throw new IOException();
         if(!home.isDirectory()&&!home.mkdirs())throw new IOException();
@@ -181,22 +187,33 @@ final class Mihomo {
             .replace("CONTROL_SECRET",secret);
         File nodes=new File(home,"nodes.yaml"),settings=new File(home,"config.yaml");
         try{
+            // Android JSONObject escapes slashes. Mihomo's YAML reader rejects that JSON escape.
+            // Normalize the compact provider object saved by importSubscription, including prior imports.
+            if(source.startsWith("{\"proxies\":[") && source.contains("\\/"))
+                source=new JSONObject(source).toString().replace("\\/","/");
             Files.write(nodes.toPath(),source.getBytes(UTF_8));
             Files.write(settings.toPath(),config.getBytes(UTF_8));
             File exe=new File(host.getApplicationInfo().nativeLibraryDir,"libmihomo.so");
+            if(!exe.canExecute())throw new ProxyFailure("无法运行内核，请检查安装包架构");
             ProcessBuilder builder=new ProcessBuilder(exe.getAbsolutePath(),"-d",home.getAbsolutePath());
             builder.directory(home).redirectErrorStream(true).redirectOutput(new File("/dev/null"));
             builder.environment().put("GOMAXPROCS","2");
             builder.environment().put("GOMEMLIMIT","32MiB");
+            builder.environment().put("HOME",home.getAbsolutePath());
             process=builder.start();
-            for(int i=0;i<100 && process.isAlive();i++){
+            boolean connected=false;
+            long deadline=android.os.SystemClock.elapsedRealtime()+8000;
+            while(process.isAlive() && android.os.SystemClock.elapsedRealtime()<deadline){
                 try{
                     JSONArray names=new JSONObject(controller(null)).getJSONArray("all");
-                    if(names.length()==0||names.length()==1&&"COMPATIBLE".equals(names.optString(0)))break;
-                    return names;
-                }catch(ConnectException|FileNotFoundException e){Thread.sleep(80);}
+                    connected=true;
+                    // The controller can come up before the file provider has populated the selector.
+                    if(names.length()>1 || names.length()==1 && !"COMPATIBLE".equals(names.optString(0)))return names;
+                }catch(ConnectException|FileNotFoundException|SocketTimeoutException pending){}
+                Thread.sleep(80);
             }
-            throw new IOException();
+            if(!process.isAlive())throw new ProxyFailure("内核已退出，请检查安装包和节点配置");
+            throw new ProxyFailure(connected?"未载入节点，请更新订阅":"内核启动超时，请重试");
         }finally{
             nodes.delete();
             settings.delete();
@@ -209,10 +226,12 @@ final class Mihomo {
         if(process==null||!process.isAlive()){
             try{
                 start(Main.crypt(prefs.getString("source",""),false));
-                controller(prefs.getString("selected",""));
+                try{controller(prefs.getString("selected",""));}
+                catch(IOException e){throw new ProxyFailure("节点选择失败，请重新选择或更新订阅");}
             }catch(Exception e){
                 stop();
-                throw new IOException("内置代理启动失败，请检查节点或更新订阅");
+                if(e instanceof ProxyFailure)throw (ProxyFailure)e;
+                throw new ProxyFailure("启动失败，请重新导入节点");
             }
         }
         clients++;

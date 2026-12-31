@@ -117,7 +117,7 @@ async function readQuota(p) {
         Accept: 'application/json',
         'Cache-Control': 'no-store',
       },
-      timeout: 15,
+      timeout: 30,
     })
     return { name: data?.email, text: codexLimits(data) }
   }
@@ -247,6 +247,8 @@ async function queryQuota(p) {
     }
     update(result.text + '\n更新于 ' + new Date().toTimeString().slice(0, 5))
   } catch (e) {
+    if (p.kind === 'codex' && /^内置代理：/.test(e.message))
+      return update(e.message)
     update(
       /^HTTP 401/.test(e.message)
         ? '授权失效，请重新登录'

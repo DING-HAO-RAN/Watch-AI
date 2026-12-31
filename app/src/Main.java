@@ -369,7 +369,7 @@ public class Main extends Activity {
         });
     }
     void fetch(String id,String json){
-        boolean leased=false;
+        boolean leased=false,receivedStatus=false;
         HttpURLConnection c=null;
         try{
             JSONObject req=new JSONObject(json);
@@ -403,6 +403,7 @@ public class Main extends Activity {
                 }
             }
             int status=c.getResponseCode();
+            receivedStatus=true;
             boolean ok=status>=200&&status<300;
             InputStream input=ok?c.getInputStream():c.getErrorStream();
             if(ok && req.optBoolean("speech")){
@@ -455,8 +456,12 @@ public class Main extends Activity {
             if(buf.toString().trim().length()>0)signal(id,buf.toString());
             signal(id,"");
         }catch(Exception e){
-            if(startingRequests.remove(id)||calls.containsKey(id))
-                signal("!"+id,e.getMessage()==null?"连接失败":e.getMessage());
+            if(startingRequests.remove(id)||calls.containsKey(id)){
+                String message=e.getMessage();
+                if(leased && !receivedStatus && e instanceof IOException)
+                    message="内置代理：连接失败，请切换节点或检查网络";
+                signal("!"+id,message==null?"连接失败":message);
+            }
         }
         finally{if(c!=null){calls.remove(id,c);c.disconnect();}if(leased)mihomo.release();}
     }

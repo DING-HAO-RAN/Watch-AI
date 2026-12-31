@@ -202,6 +202,32 @@ for (const kind of Object.keys(P.presets)) {
     assert.equal(await p.evaluate(()=>coreConfig.selected),'节点乙')
     await click('.row:has-text("内置代理")')
     assert.equal(await p.evaluate(()=>coreConfig.enabled),false)
+    await click('.row:has-text("内置代理")')
+    assert.equal(await p.evaluate(()=>coreConfig.enabled),true)
+    await p.evaluate(() => {
+      window.savedRequest = Watch.request
+      providers.push({ id: 'quota-test', name: '模拟账号', kind: 'codex', key: 'mock', account: 'test', models: ['sample'] })
+      window.quotaCalls = []
+      Watch.request = (id, json) => {
+        const req = JSON.parse(json)
+        quotaCalls.push([req.url, req.headers['ChatGPT-Account-Id']])
+        if (quotaCalls.length === 1) return receive('!' + id, '内置代理：未载入节点，请更新订阅')
+        receive(id, JSON.stringify({ rate_limit: { primary_window: { limit_window_seconds: 18000, used_percent: 19 } } }))
+        receive(id, '')
+      }
+      go('accounts')
+    })
+    await click('.row:has-text("模拟账号")')
+    await p.getByText('内置代理：未载入节点，请更新订阅').waitFor()
+    await click('.row:has-text("模拟账号")')
+    await p.getByText('5 小时 剩余 81%').waitFor()
+    assert.deepEqual(await p.evaluate(() => quotaCalls), Array(2).fill(['https://chatgpt.com/backend-api/wham/usage', 'test']))
+    await p.evaluate(() => {
+      Watch.request = savedRequest
+      providers.pop()
+      quotas.delete('quota-test')
+      back()
+    })
     await text('移除配置')
     await text('确定')
     await click('.bar button')
