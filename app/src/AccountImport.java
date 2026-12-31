@@ -17,7 +17,8 @@ public final class AccountImport extends ContentProvider {
     public boolean onCreate(){return true;}
     public ParcelFileDescriptor openFile(Uri uri,String mode)throws FileNotFoundException{
         shellOnly();
-        if(!mode.startsWith("w")||!"/accounts".equals(uri.getPath()))throw new FileNotFoundException();
+        boolean subscription="/mihomo".equals(uri.getPath());
+        if(!mode.startsWith("w")||(!subscription&&!"/accounts".equals(uri.getPath())))throw new FileNotFoundException();
         try{
             ParcelFileDescriptor[] pipe=ParcelFileDescriptor.createPipe();
             status="receiving";
@@ -26,10 +27,14 @@ public final class AccountImport extends ContentProvider {
                     ByteArrayOutputStream buf=new ByteArrayOutputStream();
                     byte[] chunk=new byte[4096];int n;
                     while((n=in.read(chunk))!=-1){
-                        if(buf.size()+n>262144)throw new IOException();
+                        if(buf.size()+n>(subscription?5242880:262144))throw new IOException();
                         buf.write(chunk,0,n);
                     }
-                    merge(new JSONArray(buf.toString("UTF-8")));
+                    if(subscription){
+                        Main.initKey();
+                        int count=Mihomo.importSubscription(getContext(),new JSONObject(buf.toString("UTF-8")));
+                        status="subscription-imported-"+count;
+                    }else merge(new JSONArray(buf.toString("UTF-8")));
                 }catch(Exception e){status="failed-"+e.getClass().getSimpleName();}
             }).start();
             return pipe[1];

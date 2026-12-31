@@ -56,6 +56,30 @@ final class Mihomo {
         });
     }
 
+    static int importSubscription(Context context,JSONObject data)throws Exception{
+        String url=data.getString("url"),selected=data.getString("selected");
+        if(!"https".equals(new URL(url).getProtocol()))throw new IOException();
+        JSONArray nodes=data.getJSONArray("proxies"),names=new JSONArray();
+        boolean found=false;
+        for(int i=0;i<nodes.length();i++){
+            String name=nodes.getJSONObject(i).getString("name");
+            names.put(name);
+            if(selected.equals(name))found=true;
+        }
+        if(!found)throw new IOException();
+        String source=new JSONObject().put("proxies",nodes).toString();
+        if(source.getBytes(UTF_8).length>4194304)throw new IOException();
+        save(context.getSharedPreferences("mihomo",Context.MODE_PRIVATE),source,url,names,selected);
+        return names.length();
+    }
+
+    private static void save(SharedPreferences prefs,String source,String url,JSONArray names,String selected)throws Exception{
+        if(!prefs.edit().putString("source",Main.crypt(source,true))
+            .putString("url",url.isEmpty()?null:Main.crypt(url,true))
+            .putString("names",names.toString()).putString("selected",selected)
+            .putBoolean("enabled",true).commit())throw new IOException();
+    }
+
     private synchronized String apply(String action,String value,String source,String url)throws Exception{
         if(closed || clients!=0)return "请在 Codex 请求结束后再修改";
         stop();
@@ -69,10 +93,7 @@ final class Mihomo {
                 String selected=names.getString(0);
                 String old=prefs.getString("selected","");
                 for(int i=0;i<names.length();i++)if(names.getString(i).equals(old))selected=old;
-                prefs.edit().putString("source",Main.crypt(source,true))
-                    .putString("url",url.isEmpty()?null:Main.crypt(url,true))
-                    .putString("names",names.toString()).putString("selected",selected)
-                    .putBoolean("enabled",true).apply();
+                save(prefs,source,url,names,selected);
                 return "已启用 · "+names.length()+" 个节点";
             }finally{stop();}
         }

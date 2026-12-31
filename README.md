@@ -4,7 +4,7 @@
 
 在 Android 圆屏或方屏手表上直接提问、查资料、读公式。配置好模型后，手表自行联网请求服务，日常对话无需电脑或手机转发。历史对话保存在手表上，离线也能阅读。
 
-**[下载 ARMv7 版 APK](https://github.com/DING-HAO-RAN/Watch-AI/raw/refs/heads/main/dist/WatchAI.apk)** · [ARM64 版 APK](https://github.com/DING-HAO-RAN/Watch-AI/raw/refs/heads/main/dist/WatchAI-arm64.apk) · [正式发布](https://github.com/DING-HAO-RAN/Watch-AI/releases) · [配置示例](dist/provider.example.json) · [本地构建](#开发) · [许可条款](LICENSE)
+**[下载 v1.13.0 ARMv7 版 APK](https://github.com/DING-HAO-RAN/Watch-AI/releases/download/v1.13.0/WatchAI.apk)** · [ARM64 版 APK](https://github.com/DING-HAO-RAN/Watch-AI/releases/download/v1.13.0/WatchAI-arm64.apk) · [正式发布](https://github.com/DING-HAO-RAN/Watch-AI/releases) · [配置示例](dist/provider.example.json) · [本地构建](#开发) · [许可条款](LICENSE)
 
 安装后可在[后台保活](#后台保活)中选择离开应用后如何处理任务。
 
@@ -236,7 +236,7 @@ HTML 必须使用标注为 `html` 的代码块，单个页面最多 20 万字符
 
 </details>
 
-**Codex 网络**。在「偏好设置 → Codex 网络」导入自己的 HTTPS Clash / Mihomo 订阅，或选择含 `proxies` 列表的 YAML 文件，再点「选择节点」。只含远程 provider 引用的配置请改用实际节点订阅。首次导入默认选第一项，建议选能访问 Codex 的节点。订阅可手动更新，更新时保留仍存在的选项。应用不提供节点。
+**Codex 网络**。在「偏好设置 → Codex 网络」导入自己的 HTTPS Clash / Mihomo 订阅，或选择含 `proxies` 列表的 YAML 文件，再点「选择节点」。只含远程 provider 引用的配置请改用实际节点订阅。首次导入默认选第一项，建议选能访问 Codex 的节点。订阅可手动更新，更新时保留仍存在的选项。应用不提供节点。通过已授权的 ADB 导入电脑配置时，还可以同步订阅地址、节点列表和当前选中的节点。手表独立保存这份配置，电脑后续切换节点不会影响手表。
 
 导入成功后自动启用。仅访问 chatgpt.com 和 auth.openai.com 的应用请求走本机 Mihomo，其他渠道及其他应用不受影响。请求启动内核，最后一个连接释放约 15 秒后关闭。连接失败时可切换节点；关闭内置代理后使用本页的 HTTP 代理，留空跟随系统。移除配置会删除本机订阅和节点。订阅地址和节点内容加密保存在设备上，不进入聊天备份。
 
